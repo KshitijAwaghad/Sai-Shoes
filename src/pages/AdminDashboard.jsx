@@ -1,195 +1,113 @@
 import { useMemo, useState } from "react";
+import { useStore } from "../context/StoreContext";
+import { money, unitPrice } from "../store/pricing";
+import { localImage } from "../store/catalogue";
 
 const emptyForm = {
-  name: "",
-  brand: "",
-  price: "",
-  discount: "",
-  category: "",
-  sizes: "",
-  colors: "",
-  rating: "",
-  image: "",
+  name: "", brand: "", price: "", discount: "0", category: "", sizes: "", colors: "", rating: "", image: "",
 };
 
-function AdminDashboard({ products, setProducts }) {
+const inputs = [
+  ["name", "Name"], ["brand", "Brand"], ["category", "Category"],
+  ["price", "List price (₹)", { type: "number", min: 1 }],
+  ["discount", "Discount (%)", { type: "number", min: 0, max: 100, step: "any" }],
+  ["rating", "Sample rating (optional)", { type: "number", min: 1, max: 5, step: "0.1", required: false }],
+  ["sizes", "Sizes", { placeholder: "6, 7, 8" }], ["colors", "Colours", { placeholder: "Black, White" }],
+  ["image", "Local product image (optional)", { required: false, placeholder: "/products/model.webp" }],
+];
+
+export default function AdminDashboard({ products }) {
+  const { dispatch } = useStore();
   const [form, setForm] = useState(emptyForm);
-  const [editingId, setEditingId] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const average = useMemo(() => products.length
+    ? Math.round(products.reduce((sum, product) => sum + unitPrice(product), 0) / products.length)
+    : 0, [products]);
 
-  const stats = useMemo(() => {
-    const totalProducts = products.length;
-    const avgPrice = Math.round(products.reduce((sum, product) => sum + product.price, 0) / totalProducts);
-    const brands = new Set(products.map((product) => product.brand)).size;
-    return { totalProducts, avgPrice, brands };
-  }, [products]);
+  function edit(product) {
+    setEditing(product);
+    setError("");
+    setForm(product ? Object.fromEntries(Object.keys(emptyForm).map((field) =>
+      [field, String(product[field] ?? "")])) : emptyForm);
+    window.scrollTo({ top: 0 });
+  }
 
-  const orders = [
-    { id: "ORD-1091", customer: "Rahul Verma", amount: 6799, status: "Delivered" },
-    { id: "ORD-1092", customer: "Neha Iyer", amount: 3899, status: "Processing" },
-    { id: "ORD-1093", customer: "Amit Patel", amount: 9999, status: "Packed" },
-    { id: "ORD-1094", customer: "Sana Khan", amount: 2599, status: "Shipped" },
-  ];
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const sizes = form.sizes.split(",").map(Number);
+    const colors = form.colors.split(",").map((item) => item.trim());
+    if (sizes.some((size) => !Number.isFinite(size) || size <= 0) || colors.some((color) => !color)) {
+      return setError("Use positive sizes and named colours separated by commas.");
+    }
+    if (form.image && form.image !== editing?.image && !localImage(form.image)) {
+      return setError("Use an image from /products/ or leave it blank.");
+    }
+    const fields = { ...form, price: Number(form.price), discount: Number(form.discount),
+      rating: form.rating ? Number(form.rating) : null, sizes, colors };
+    setError("");
+    setBusy(true);
+    const saved = await dispatch({ type: "saveProduct", id: editing?.id, fields }, "Product saved");
+    setBusy(false);
+    if (saved) edit(null);
+  }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const payload = {
-      id: editingId || Date.now(),
-      name: form.name,
-      brand: form.brand,
-      price: Number(form.price),
-      discount: Number(form.discount),
-      category: form.category,
-      sizes: form.sizes.split(",").map((n) => Number(n.trim())),
-      colors: form.colors.split(",").map((item) => item.trim()),
-      rating: Number(form.rating),
-      image: form.image,
-      gallery: [form.image, form.image, form.image],
-    };
-
-    setProducts((prev) => {
-      if (editingId) return prev.map((item) => (item.id === editingId ? payload : item));
-      return [payload, ...prev];
-    });
-
-    setForm(emptyForm);
-    setEditingId(null);
-  };
-
-  const onEdit = (product) => {
-    setEditingId(product.id);
-    setForm({
-      name: product.name,
-      brand: product.brand,
-      price: String(product.price),
-      discount: String(product.discount),
-      category: product.category,
-      sizes: product.sizes.join(","),
-      colors: product.colors.join(","),
-      rating: String(product.rating),
-      image: product.image,
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const onDelete = (id) => setProducts((prev) => prev.filter((product) => product.id !== id));
+  async function remove(product) {
+    if (!window.confirm("Remove " + product.name + " from the demo catalogue?")) return;
+    if (await dispatch({ type: "deleteProduct", id: product.id }, "Product removed") && editing?.id === product.id) edit(null);
+  }
 
   return (
-    <section className="section">
-      <div className="container">
-        <h2>Admin Dashboard</h2>
-
-        <div className="stats-grid">
-          <article className="stat-card">
-            <p className="muted tiny">Total Products</p>
-            <h3>{stats.totalProducts}</h3>
-          </article>
-          <article className="stat-card">
-            <p className="muted tiny">Average Price</p>
-            <h3>₹{stats.avgPrice.toLocaleString("en-IN")}</h3>
-          </article>
-          <article className="stat-card">
-            <p className="muted tiny">Active Brands</p>
-            <h3>{stats.brands}</h3>
-          </article>
-        </div>
-
-        <form className="admin-form" onSubmit={handleSubmit}>
-          <h3>{editingId ? "Edit Product" : "Add Product"}</h3>
-          <div className="admin-grid">
-            <input placeholder="Name" required value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} />
-            <input placeholder="Brand" required value={form.brand} onChange={(e) => setForm((prev) => ({ ...prev, brand: e.target.value }))} />
-            <input
-              placeholder="Price"
-              type="number"
-              required
-              value={form.price}
-              onChange={(e) => setForm((prev) => ({ ...prev, price: e.target.value }))}
-            />
-            <input
-              placeholder="Discount %"
-              type="number"
-              required
-              value={form.discount}
-              onChange={(e) => setForm((prev) => ({ ...prev, discount: e.target.value }))}
-            />
-            <input
-              placeholder="Category"
-              required
-              value={form.category}
-              onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-            />
-            <input placeholder="Sizes e.g. 6,7,8" required value={form.sizes} onChange={(e) => setForm((prev) => ({ ...prev, sizes: e.target.value }))} />
-            <input
-              placeholder="Colors e.g. Black,White"
-              required
-              value={form.colors}
-              onChange={(e) => setForm((prev) => ({ ...prev, colors: e.target.value }))}
-            />
-            <input
-              placeholder="Rating"
-              type="number"
-              step="0.1"
-              min="1"
-              max="5"
-              required
-              value={form.rating}
-              onChange={(e) => setForm((prev) => ({ ...prev, rating: e.target.value }))}
-            />
-            <input
-              placeholder="Image URL"
-              required
-              value={form.image}
-              onChange={(e) => setForm((prev) => ({ ...prev, image: e.target.value }))}
-            />
-          </div>
-          <button className="btn btn-dark">{editingId ? "Update Product" : "Add Product"}</button>
-        </form>
-
-        <div className="admin-table-wrap">
-          <h3>Product Management</h3>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Brand</th>
-                <th>Price</th>
-                <th>Category</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((product) => (
-                <tr key={product.id}>
-                  <td>{product.name}</td>
-                  <td>{product.brand}</td>
-                  <td>₹{product.price.toLocaleString("en-IN")}</td>
-                  <td>{product.category}</td>
-                  <td className="action-cell">
-                    <button onClick={() => onEdit(product)}>Edit</button>
-                    <button onClick={() => onDelete(product.id)}>Delete</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="orders-wrap">
-          <h3>Mock Orders</h3>
-          <div className="orders-list">
-            {orders.map((order) => (
-              <article key={order.id} className="order-item">
-                <p>{order.id}</p>
-                <p className="muted">{order.customer}</p>
-                <p>₹{order.amount.toLocaleString("en-IN")}</p>
-                <p>{order.status}</p>
-              </article>
-            ))}
-          </div>
-        </div>
+    <section className="section container">
+      <p className="eyebrow">Staff view / Sample data</p>
+      <h1>Admin Dashboard</h1>
+      <p className="muted">Changes apply to all demo profiles in this browser.</p>
+      <div className="stats-grid">
+        <article className="stat-card">Total products<h2>{products.length}</h2></article>
+        <article className="stat-card">Average selling price<h2>{money(average)}</h2></article>
+        <article className="stat-card">Active brands<h2>{new Set(products.map((p) => p.brand)).size}</h2></article>
       </div>
+      <form className="admin-form" onSubmit={handleSubmit}>
+        <h2>{editing ? "Edit Product" : "Add Product"}</h2>
+        <div className="admin-grid">
+          {inputs.map(([name, label, options]) => (
+            <label key={name}>{label}
+              <input required {...options} value={form[name]} onChange={(e) => setForm({ ...form, [name]: e.target.value })} />
+            </label>
+          ))}
+        </div>
+        <p className="tiny muted">Old external links are retained for reference. Only local, single-colour images can appear in the shop.</p>
+        {error && <p role="alert">{error}</p>}
+        <button className="btn btn-dark" disabled={busy}>{editing ? "Update Product" : "Add Product"}</button>
+        {editing && <button className="btn btn-light" type="button" onClick={() => edit(null)}>Cancel</button>}
+      </form>
+      <div className="admin-table-wrap">
+        <h2>Product Management</h2>
+        <table className="admin-table">
+          <thead><tr><th>Name</th><th>Brand</th><th>Selling price</th><th>Category</th><th>Actions</th></tr></thead>
+          <tbody>
+            {products.map((product) => (
+              <tr key={product.id}>
+                <td>{product.name}</td><td>{product.brand}</td><td>{money(unitPrice(product))}</td>
+                <td>{product.category}</td>
+                <td className="action-cell">
+                  <button onClick={() => edit(product)}>Edit</button>
+                  <button onClick={() => remove(product)}>Delete</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details className="sample-reviews">
+        <summary>Mock orders · Static examples</summary>
+        <p>ORD-1091 · Rahul Verma · ₹6,799 · Delivered</p>
+        <p>ORD-1092 · Neha Iyer · ₹3,899 · Processing</p>
+        <p>ORD-1093 · Amit Patel · ₹9,999 · Packed</p>
+        <p>ORD-1094 · Sana Khan · ₹2,599 · Shipped</p>
+      </details>
     </section>
   );
 }
-
-export default AdminDashboard;

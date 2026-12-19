@@ -1,0 +1,113 @@
+import { applyAction, createState, personas } from "./state.js";
+
+const databaseName = "india-on-foot";
+const table = "store";
+
+function validate(state) {
+  const valid = state?.version === 1 && state.migrationVersion === 1 &&
+    Number.isSafeInteger(state.revision) && Number.isSafeInteger(state.nextLine) &&
+    Array.isArray(state.warnings) && Array.isArray(state.coupons) &&
+    Array.isArray(state.products) && state.products.every((p) =>
+      Array.isArray(p?.colors) && Array.isArray(p.sizes) && p.variants?.length &&
+      Array.isArray(p.variants) && p.variants.every((v) => Array.isArray(v?.images))) &&
+    personas.every(({ id }) => {
+      const profile = state.profiles?.[id];
+      return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) &&
+        profile.bag.every((line) => typeof line?.key === "string");
+    });
+  if (!valid) throw new Error("Unsupported or damaged demo store.");
+}
+
+function openDatabase(factory) {
+  return new Promise((resolve, reject) => {
+    const request = factory.open(databaseName, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(table);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Close other store tabs to upgrade."));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+}
+
+// Read and write the complete small demo in one transaction. No network or await
+// between read and put. Other tabs serialize on this same object store.
+function transact(db, update, initialize = false) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(table, update ? "readwrite" : "readonly");
+    const store = tx.objectStore(table);
+    const request = store.get("current");
+    let next;
+    let failure;
+    request.onsuccess = () => {
+      try {
+        const saved = request.result;
+        if (saved !== undefined) validate(saved);
+        if (update && (!initialize || saved === undefined)) {
+          next = update(saved);
+          store.put(next, "current");
+        } else {
+          next = saved;
+        }
+      } catch (error) {
+        failure = error;
+        tx.abort();
+      }
+    };
+    tx.onabort = () => reject(failure ?? tx.error ?? new Error("Could not save the demo."));
+    tx.oncomplete = () => resolve(next);
+  });
+}
+
+export async function openStore(env = globalThis) {
+  let db;
+  let state;
+  let channel;
+  const listeners = new Set();
+  const publish = (next) => {
+    if (state.revision >= next.revision) return;
+    state = next;
+    listeners.forEach((listener) => listener());
+  };
+  try {
+    db = await openDatabase(env.indexedDB);
+    state = await transact(db, () => createState(env.localStorage), true);
+  } catch {
+    db?.close();
+    db = null;
+    try { state = createState(env.localStorage); }
+    catch { state = createState(); }
+  }
+  if (db && env.BroadcastChannel) {
+    try {
+      channel = new env.BroadcastChannel(databaseName);
+      channel.onmessage = () => transact(db).then(publish).catch(() => {
+        channel?.close();
+        channel = null;
+      });
+    } catch { /* Storage still works without cross-tab notifications. */ }
+  }
+  return {
+    temporary: !db,
+    snapshot: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    async dispatch(actor, action) {
+      function update(current) {
+        const next = applyAction(current, actor, action);
+        next.revision++;
+        return next;
+      }
+      if (!db) {
+        publish(update(structuredClone(state)));
+        return;
+      }
+      publish(await transact(db, update));
+      channel?.postMessage(state.revision);
+    },
+  };
+}

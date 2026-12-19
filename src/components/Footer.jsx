@@ -1,29 +1,25 @@
-function Footer() {
+import { Link } from "react-router-dom";
+
+export default function Footer() {
   return (
     <footer className="footer">
       <div className="container footer-grid">
         <div>
           <p className="footer-logo">Sai Shoes</p>
-          <p className="muted">Luxury footwear crafted for everyday distinction.</p>
+          <p className="muted">Demo store. No money moves. Nothing ships.</p>
         </div>
         <div>
-          <h4>Explore</h4>
-          <p className="muted">New Arrivals</p>
-          <p className="muted">Men</p>
-          <p className="muted">Women</p>
-          <p className="muted">Sale</p>
+          <h2>Explore</h2>
+          <Link to="/shop">Shop all</Link>
+          <Link to="/cart">Cart</Link>
         </div>
         <div>
-          <h4>Support</h4>
-          <p className="muted">Shipping & Returns</p>
-          <p className="muted">Track Order</p>
-          <p className="muted">FAQ</p>
-          <p className="muted">Contact</p>
+          <h2>Demo tools</h2>
+          <Link to="/login">Switch profile</Link>
+          <Link to="/admin/login">Staff view</Link>
         </div>
       </div>
-      <div className="footer-copy">© {new Date().getFullYear()} Sai Shoes. All rights reserved.</div>
+      <div className="footer-copy">© {new Date().getFullYear()} Sai Shoes</div>
     </footer>
   );
 }
-
-export default Footer;

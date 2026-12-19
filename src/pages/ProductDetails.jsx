@@ -1,107 +1,113 @@
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useLayoutEffect, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { withFallback } from "../utils/imageFallback";
+import { available, findVariant } from "../store/catalogue";
+import ProductImage from "../components/ProductImage";
+import Price from "../components/Price";
 
-function ProductDetails({ products }) {
+export default function ProductDetails({ products }) {
   const { id } = useParams();
-  const product = useMemo(() => products.find((item) => item.id === Number(id)), [products, id]);
-  const { addToCart, toggleWishlist, isWishlisted } = useCart();
-  const [selectedImage, setSelectedImage] = useState(product?.gallery?.[0] || product?.image || "");
-  const [selectedSize, setSelectedSize] = useState(product?.sizes?.[0] || null);
-  const [selectedColor, setSelectedColor] = useState(product?.colors?.[0] || null);
-
-  if (!product) {
+  const [params] = useSearchParams();
+  const key = params.get("repair");
+  const product = products.find((item) => item.id === id || item.id === Number(id));
+  const { cartItems } = useCart();
+  const line = cartItems.find((entry) => entry.key === key && entry.id === product?.id);
+  if (!product || (key !== null && !line)) {
     return (
       <section className="section container">
-        <p className="empty-text">Product not found.</p>
-        <Link to="/shop" className="btn btn-dark">
-          Back to Shop
+        <p className="empty-text">{product ? "Cart item no longer available." : "Product not found."}</p>
+        <Link to={key === null ? "/shop" : "/cart"} className="btn btn-dark">
+          {key === null ? "Back to Shop" : "Back to cart"}
         </Link>
       </section>
     );
   }
+  return <Details key={id + "/" + key} product={product} line={line} />;
+}
 
-  const discountedPrice = Math.round(product.price - (product.price * product.discount) / 100);
-  const reviews = [
-    { id: 1, name: "Aarav S.", rating: 5, text: "Fit and finish feel premium. Excellent comfort." },
-    { id: 2, name: "Meera P.", rating: 4, text: "Clean look, very versatile with daily outfits." },
-    { id: 3, name: "Rohan K.", rating: 5, text: "Great cushioning and quality stitching." },
-  ];
+function Details({ product, line }) {
+  const { addToCart, toggleWishlist, isWishlisted } = useCart();
+  const navigate = useNavigate();
+  const [size, setSize] = useState(null);
+  const [color, setColor] = useState(() => {
+    if (line && product.colors.length > 1) return product.colors.includes(line.color) ? line.color : null;
+    return product.colors[0];
+  });
+  const [quantity, setQuantity] = useState(line?.quantity ?? 1);
+  const [busy, setBusy] = useState(false);
+  const variant = findVariant(product, size, color);
+  const remaining = available(variant);
+  const liked = isWishlisted(product.id);
+  const ready = remaining > 0 && Number.isInteger(quantity) && quantity > 0 && quantity <= remaining;
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  async function submit() {
+    if (busy || !ready) return;
+    setBusy(true);
+    const ok = await addToCart(product, { size, color, quantity, key: line?.key });
+    setBusy(false);
+    if (ok && line) navigate("/cart", { replace: true });
+  }
 
   return (
-    <section className="section">
-      <div className="container details-layout">
-        <div>
-          <div className="details-main-image">
-            <img src={selectedImage} alt={product.name} onError={withFallback} />
-          </div>
-          <div className="thumb-row">
-            {(product.gallery || [product.image]).map((img) => (
-              <button key={img} onClick={() => setSelectedImage(img)} className={selectedImage === img ? "active" : ""}>
-                <img src={img} alt={`${product.name} view`} onError={withFallback} />
-              </button>
+    <section className="section container details-layout">
+      <div className="details-main-image">
+        <ProductImage eager product={product} src={(variant ?? product.variants.find((v) => v.color === color))?.images[0]} />
+      </div>
+      <div className="details-content">
+        <p className="tiny muted">{product.brand} / {product.category}</p>
+        <h1>{product.name}</h1>
+        <Price product={product} />
+        {product.rating != null && <p className="muted">Sample rating · {product.rating} / 5</p>}
+        {line && <p role="status">Review this cart item. Choose a size and confirm the current price.</p>}
+        <fieldset className="selector-group">
+          <legend>Colour</legend>
+          <div className="chip-row">
+            {product.colors.map((item) => (
+              <button key={item} onClick={() => { setColor(item); setSize(null); }}
+                className={color === item ? "active" : ""} aria-pressed={color === item}>{item}</button>
             ))}
           </div>
-        </div>
-
-        <div className="details-content">
-          <p className="tiny muted">{product.brand}</p>
-          <h2>{product.name}</h2>
-          <div className="product-price-row details-price">
-            <span className="price">₹{discountedPrice.toLocaleString("en-IN")}</span>
-            <span className="old-price">₹{product.price.toLocaleString("en-IN")}</span>
-            <span className="discount">-{product.discount}%</span>
-          </div>
-          <p className="muted">Rating: {product.rating} / 5</p>
-
-          <div className="selector-group">
-            <p>Size</p>
-            <div className="chip-row">
-              {product.sizes.map((size) => (
-                <button key={size} onClick={() => setSelectedSize(size)} className={selectedSize === size ? "active" : ""}>
-                  {size}
+        </fieldset>
+        <fieldset className="selector-group">
+          <legend>Select size{product.sizeSystem && " (" + product.sizeSystem + ")"}</legend>
+          <div className="chip-row">
+            {product.sizes.map((item) => {
+              const soldOut = color && !available(findVariant(product, item, color));
+              return (
+                <button key={item} onClick={() => setSize(item)} className={size === item ? "active" : ""}
+                  aria-pressed={size === item} disabled={!color || soldOut}>
+                  {item}{soldOut && " · Sold out"}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
-
-          <div className="selector-group">
-            <p>Color</p>
-            <div className="chip-row">
-              {product.colors.map((color) => (
-                <button key={color} onClick={() => setSelectedColor(color)} className={selectedColor === color ? "active" : ""}>
-                  {color}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="details-actions">
-            <button className="btn btn-dark" onClick={() => addToCart(product, { size: selectedSize, color: selectedColor })}>
-              Add to Cart
-            </button>
-            <button className="btn btn-light" onClick={() => toggleWishlist(product.id)}>
-              {isWishlisted(product.id) ? "Wishlisted" : "Add to Wishlist"}
-            </button>
-          </div>
+        </fieldset>
+        <p className="tiny muted" aria-live="polite">
+          {!color ? "Choose a colour first." : size === null ? "Choose a size to add this pair." :
+            remaining + " available in " + color + " · Size " + size}
+        </p>
+        {line && <label>Quantity <input type="number" min="1" max={remaining || 1} value={quantity}
+          onChange={(e) => setQuantity(Number(e.target.value))} /></label>}
+        <div className="details-actions">
+          <button className="btn btn-dark" disabled={!ready || busy} onClick={submit}>
+            {line ? "Update cart" : "Add to Cart"}
+          </button>
+          <button className="btn btn-light" aria-pressed={liked} onClick={() => toggleWishlist(product.id)}>
+            {liked ? "Saved" : "Save pair"}
+          </button>
         </div>
+        <Link className="text-link cart-link" to="/cart">View cart</Link>
       </div>
-
-      <div className="container reviews-box">
-        <h3>Reviews</h3>
-        <div className="review-list">
-          {reviews.map((review) => (
-            <article key={review.id} className="review-item">
-              <p className="review-name">{review.name}</p>
-              <p className="tiny muted">{review.rating} / 5</p>
-              <p>{review.text}</p>
-            </article>
-          ))}
-        </div>
-      </div>
+      {product.rating != null && <details className="sample-reviews">
+        <summary>Sample reviews</summary>
+        <p>Aarav S. · 5/5 · Fit and finish feel premium. Excellent comfort.</p>
+        <p>Meera P. · 4/5 · Clean look, very versatile with daily outfits.</p>
+        <p>Rohan K. · 5/5 · Great cushioning and quality stitching.</p>
+      </details>}
     </section>
   );
 }
-
-export default ProductDetails;

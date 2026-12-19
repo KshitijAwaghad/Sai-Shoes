@@ -1,36 +1,30 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { withFallback } from "../utils/imageFallback";
+import { available } from "../store/catalogue";
+import Price from "./Price";
+import ProductImage from "./ProductImage";
 
-function ProductCard({ product }) {
-  const { addToCart, toggleWishlist, isWishlisted } = useCart();
-  const discountedPrice = Math.round(product.price - (product.price * product.discount) / 100);
+export default function ProductCard({ product }) {
+  const { toggleWishlist, isWishlisted } = useCart();
   const liked = isWishlisted(product.id);
+  const href = "/product/" + product.id;
+  const variant = product.variants.find(available) ?? product.variants[0];
 
   return (
     <article className="product-card">
-      <button className={`wish-btn ${liked ? "active" : ""}`} onClick={() => toggleWishlist(product.id)}>
+      <button className={liked ? "wish-btn active" : "wish-btn"} onClick={() => toggleWishlist(product.id)}
+        aria-label={"Save " + product.name} aria-pressed={liked}>
         {liked ? "♥" : "♡"}
       </button>
-      <Link to={`/product/${product.id}`} className="product-image-wrap">
-        <img src={product.image} alt={product.name} className="product-image" onError={withFallback} />
+      <Link to={href} className="product-image-wrap" aria-label={product.name}>
+        <ProductImage product={product} src={variant.images[0]} className="product-image" />
       </Link>
       <div className="product-info">
         <p className="tiny muted">{product.brand}</p>
-        <Link to={`/product/${product.id}`} className="product-name">
-          {product.name}
-        </Link>
-        <div className="product-price-row">
-          <span className="price">₹{discountedPrice.toLocaleString("en-IN")}</span>
-          <span className="old-price">₹{product.price.toLocaleString("en-IN")}</span>
-          <span className="discount">-{product.discount}%</span>
-        </div>
-        <button className="btn btn-dark" onClick={() => addToCart(product)}>
-          Add to Cart
-        </button>
+        <Link to={href} className="product-name">{product.name}</Link>
+        <Price product={product} />
+        {available(variant) ? <Link className="btn btn-dark" to={href}>Choose size</Link> : <strong>Sold out</strong>}
       </div>
     </article>
   );
 }
-
-export default ProductCard;

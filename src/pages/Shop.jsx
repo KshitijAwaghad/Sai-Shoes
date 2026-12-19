@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import { unitPrice, money } from "../store/pricing";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -12,7 +13,9 @@ function Shop({ products }) {
   const [selectedSize, setSelectedSize] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
-  const [maxPrice, setMaxPrice] = useState(10000);
+  const ceiling = Math.max(10000, ...products.map((product) => Math.ceil(unitPrice(product) / 10000) * 100));
+  const [limit, setLimit] = useState(null);
+  const maxPrice = limit ?? ceiling;
   const [sortBy, setSortBy] = useState("featured");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -27,12 +30,12 @@ function Shop({ products }) {
       const sizeMatch = selectedSize ? product.sizes.includes(Number(selectedSize)) : true;
       const brandMatch = selectedBrand ? product.brand === selectedBrand : true;
       const colorMatch = selectedColor ? product.colors.includes(selectedColor) : true;
-      const priceMatch = product.price <= maxPrice;
+      const priceMatch = unitPrice(product) <= maxPrice * 100;
       return categoryMatch && sizeMatch && brandMatch && colorMatch && priceMatch;
     });
 
-    if (sortBy === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
-    if (sortBy === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
+    if (sortBy === "price-asc") list.sort((a, b) => unitPrice(a) - unitPrice(b));
+    if (sortBy === "price-desc") list.sort((a, b) => unitPrice(b) - unitPrice(a));
     if (sortBy === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
     if (sortBy === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
 
@@ -40,14 +43,15 @@ function Shop({ products }) {
   }, [products, selectedCategory, selectedSize, selectedBrand, selectedColor, maxPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
-  const paginatedProducts = filteredProducts.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+  const pageNumber = Math.min(currentPage, totalPages);
+  const paginatedProducts = filteredProducts.slice((pageNumber - 1) * ITEMS_PER_PAGE, pageNumber * ITEMS_PER_PAGE);
 
   const resetFilters = () => {
     setSelectedCategory("");
     setSelectedSize("");
     setSelectedBrand("");
     setSelectedColor("");
-    setMaxPrice(10000);
+    setLimit(null);
     setSortBy("featured");
     setCurrentPage(1);
   };
@@ -55,7 +59,7 @@ function Shop({ products }) {
   return (
     <section className="section">
       <div className="container shop-layout">
-        <aside className="filters">
+        <aside className="filters" onChange={() => setCurrentPage(1)}>
           <div className="filter-head">
             <h3>Filters</h3>
             <button className="text-btn" onClick={resetFilters}>
@@ -63,8 +67,8 @@ function Shop({ products }) {
             </button>
           </div>
 
-          <label>Category</label>
-          <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+          <label htmlFor="category">Category</label>
+          <select id="category" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
             <option value="">All</option>
             {categories.map((item) => (
               <option key={item} value={item}>
@@ -73,11 +77,11 @@ function Shop({ products }) {
             ))}
           </select>
 
-          <label>Price up to ₹{maxPrice}</label>
-          <input type="range" min="1000" max="10000" step="100" value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value))} />
+          <label htmlFor="price">Price up to {money(maxPrice * 100)}</label>
+          <input id="price" type="range" min="0" max={ceiling} step="100" value={maxPrice} onChange={(e) => setLimit(Number(e.target.value))} />
 
-          <label>Size</label>
-          <select value={selectedSize} onChange={(e) => setSelectedSize(e.target.value)}>
+          <label htmlFor="size">Size</label>
+          <select id="size" value={selectedSize} onChange={(e) => setSelectedSize(e.target.value)}>
             <option value="">Any</option>
             {sizes.map((size) => (
               <option key={size} value={size}>
@@ -86,8 +90,8 @@ function Shop({ products }) {
             ))}
           </select>
 
-          <label>Brand</label>
-          <select value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)}>
+          <label htmlFor="brand">Brand</label>
+          <select id="brand" value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)}>
             <option value="">All</option>
             {brands.map((brand) => (
               <option key={brand} value={brand}>
@@ -96,8 +100,8 @@ function Shop({ products }) {
             ))}
           </select>
 
-          <label>Color</label>
-          <select value={selectedColor} onChange={(e) => setSelectedColor(e.target.value)}>
+          <label htmlFor="color">Colour</label>
+          <select id="color" value={selectedColor} onChange={(e) => setSelectedColor(e.target.value)}>
             <option value="">All</option>
             {colors.map((color) => (
               <option key={color} value={color}>
@@ -110,7 +114,7 @@ function Shop({ products }) {
         <div>
           <div className="shop-toolbar">
             <h2>Shop Collection</h2>
-            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+            <select aria-label="Sort" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}>
               <option value="featured">Sort: Featured</option>
               <option value="price-asc">Price: Low to High</option>
               <option value="price-desc">Price: High to Low</option>
@@ -128,15 +132,15 @@ function Shop({ products }) {
           {paginatedProducts.length === 0 && <p className="empty-text">No products match these filters.</p>}
 
           <div className="pagination">
-            <button disabled={currentPage === 1} onClick={() => setCurrentPage((p) => p - 1)}>
+            <button disabled={pageNumber === 1} onClick={() => setCurrentPage(pageNumber - 1)}>
               Prev
             </button>
             {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
-              <button key={page} className={page === currentPage ? "active" : ""} onClick={() => setCurrentPage(page)}>
+              <button key={page} className={page === pageNumber ? "active" : ""} onClick={() => setCurrentPage(page)}>
                 {page}
               </button>
             ))}
-            <button disabled={currentPage === totalPages} onClick={() => setCurrentPage((p) => p + 1)}>
+            <button disabled={pageNumber === totalPages} onClick={() => setCurrentPage(pageNumber + 1)}>
               Next
             </button>
           </div>
