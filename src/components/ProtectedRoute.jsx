@@ -1,10 +1,10 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useStore } from "../context/StoreContext";
 
 function ProtectedRoute({ children, role }) {
-  const { user } = useAuth();
+  const { persona: user } = useStore();
 
-  if (!user) return <Navigate to={role === "admin" ? "/admin/login" : "/login"} replace />;
+  if (user.role === "guest") return <Navigate to={role === "admin" ? "/admin/login" : "/login"} replace />;
   if (role && user.role !== role) return <Navigate to="/" replace />;
 
   return children;

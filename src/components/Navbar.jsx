@@ -1,70 +1,38 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Link, NavLink } from "react-router-dom";
+import { useStore } from "../context/StoreContext";
 import { useCart } from "../context/CartContext";
 
-function Navbar({ isDarkMode, onToggleTheme }) {
+export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { persona, theme, dispatch } = useStore();
   const { cartCount } = useCart();
-  const navigate = useNavigate();
-
-  const handleLogout = () => {
-    logout();
-    navigate("/");
-    setIsOpen(false);
-  };
 
   return (
-    <header className="navbar-wrap">
+    <header className="navbar-wrap" onKeyDown={(e) => {
+      if (e.key === "Escape") {
+        setIsOpen(false);
+        e.currentTarget.querySelector(".menu-btn").focus();
+      }
+    }}>
       <div className="container navbar">
-        <Link to="/" className="logo" aria-label="Sai Shoes Home">
-          Sai Shoes
-        </Link>
-
-        <button className="menu-btn" onClick={() => setIsOpen((prev) => !prev)} aria-label="Toggle menu">
-          <span />
-          <span />
-          <span />
+        <Link to="/" className="logo" onClick={() => setIsOpen(false)}>Sai Shoes</Link>
+        <span className="demo-label">Demo store</span>
+        <button className="menu-btn" onClick={() => setIsOpen(!isOpen)} aria-label="Toggle menu"
+          aria-controls="store-nav" aria-expanded={isOpen}>
+          <span /><span /><span />
         </button>
-
-        <nav className={`nav-links ${isOpen ? "open" : ""}`}>
-          <NavLink to="/" onClick={() => setIsOpen(false)}>
-            Home
-          </NavLink>
-          <NavLink to="/shop" onClick={() => setIsOpen(false)}>
-            Shop
-          </NavLink>
-          <NavLink to="/cart" onClick={() => setIsOpen(false)}>
-            Cart ({cartCount})
-          </NavLink>
-          {user?.role === "admin" && (
-            <NavLink to="/admin/dashboard" onClick={() => setIsOpen(false)}>
-              Dashboard
-            </NavLink>
-          )}
-          {!user && (
-            <>
-              <NavLink to="/login" onClick={() => setIsOpen(false)}>
-                Login
-              </NavLink>
-              <NavLink to="/admin/login" onClick={() => setIsOpen(false)}>
-                Admin
-              </NavLink>
-            </>
-          )}
-          {user && (
-            <button className="text-btn" onClick={handleLogout}>
-              Logout
-            </button>
-          )}
-          <button className="theme-btn" onClick={onToggleTheme}>
-            {isDarkMode ? "Light" : "Dark"}
+        <nav id="store-nav" className={isOpen ? "nav-links open" : "nav-links"} onClick={() => setIsOpen(false)}>
+          <NavLink to="/">Home</NavLink>
+          <NavLink to="/shop">Shop</NavLink>
+          <NavLink to="/cart">Cart ({cartCount})</NavLink>
+          {persona.role === "admin" && <NavLink to="/admin/dashboard">Dashboard</NavLink>}
+          <NavLink to="/login">{persona.name} · Switch</NavLink>
+          <button className="theme-btn" onClick={() => dispatch({ type: "theme" })}>
+            {theme === "dark" ? "Light" : "Dark"}
           </button>
         </nav>
       </div>
     </header>
   );
 }
-
-export default Navbar;

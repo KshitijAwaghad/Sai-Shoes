@@ -1,74 +1,57 @@
 import { Link } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { withFallback } from "../utils/imageFallback";
+import ProductImage from "../components/ProductImage";
+import { available } from "../store/catalogue";
+import { money } from "../store/pricing";
 
-function Cart() {
-  const { cartItems, subtotal, updateQuantity, removeFromCart } = useCart();
-  const shipping = subtotal > 4000 ? 0 : 199;
-  const total = subtotal + shipping;
-
-  if (cartItems.length === 0) {
-    return (
-      <section className="section container">
-        <h2>Your cart is empty.</h2>
-        <Link to="/shop" className="btn btn-dark">
-          Continue Shopping
-        </Link>
-      </section>
-    );
-  }
+export default function Cart() {
+  const { cartItems, summary, updateQuantity, removeFromCart } = useCart();
+  const needsReview = cartItems.some((item) => item.issue);
 
   return (
-    <section className="section">
-      <div className="container cart-layout">
-        <div>
-          <h2>Shopping Cart</h2>
-          <div className="cart-list">
-            {cartItems.map((item) => {
-              const discounted = Math.round(item.price - (item.price * item.discount) / 100);
-              return (
-                <article key={`${item.id}-${item.size}-${item.color}`} className="cart-item">
-                  <img src={item.image} alt={item.name} onError={withFallback} />
-                  <div>
-                    <p className="cart-name">{item.name}</p>
-                    <p className="muted tiny">
-                      {item.brand} {item.size ? `| Size ${item.size}` : ""} {item.color ? `| ${item.color}` : ""}
-                    </p>
-                    <p className="price">₹{discounted.toLocaleString("en-IN")}</p>
-                    <div className="qty-row">
-                      <button onClick={() => updateQuantity(item.id, item.size, item.color, item.quantity - 1)}>-</button>
-                      <span>{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, item.size, item.color, item.quantity + 1)}>+</button>
-                    </div>
-                    <button className="text-btn" onClick={() => removeFromCart(item.id, item.size, item.color)}>
-                      Remove
-                    </button>
+    <section className="section container cart-layout">
+      <div>
+        <h1>{cartItems.length ? "Shopping Cart" : "Your cart is empty."}</h1>
+        <div className="cart-list">
+          {cartItems.map(({ key, product, variant, issue, name, size, color, unit, quantity }) => (
+            <article key={key} className="cart-item">
+              <ProductImage product={product} src={variant?.images[0]} />
+              <div>
+                <h2 className="cart-name">{product?.name ?? name}</h2>
+                <p className="muted tiny">{[size && "Size " + size, color].filter(Boolean).join(" · ")}</p>
+                {issue ? (
+                  <div className="repair">
+                    <p>{issue} · Qty {quantity}</p>
+                    {product && <Link className="text-link" to={"/product/" + product.id + "?repair=" + key}>Review pair</Link>}
                   </div>
-                </article>
-              );
-            })}
-          </div>
+                ) : (
+                  <>
+                    <span className="price">{money(unit)}</span>
+                    <div className="qty-row">
+                      <button aria-label={"Decrease " + name} disabled={quantity <= 1}
+                        onClick={() => updateQuantity(key, -1)}>−</button>
+                      <span>{quantity}</span>
+                      <button aria-label={"Increase " + name} disabled={quantity >= available(variant)}
+                        onClick={() => updateQuantity(key, 1)}>+</button>
+                    </div>
+                  </>
+                )}
+                <button className="text-btn" onClick={() => removeFromCart(key)}>Remove</button>
+              </div>
+            </article>
+          ))}
         </div>
-
-        <aside className="summary-card">
-          <h3>Price Summary</h3>
-          <div className="summary-row">
-            <span>Subtotal</span>
-            <span>₹{Math.round(subtotal).toLocaleString("en-IN")}</span>
-          </div>
-          <div className="summary-row">
-            <span>Shipping</span>
-            <span>{shipping === 0 ? "Free" : `₹${shipping}`}</span>
-          </div>
-          <div className="summary-row total">
-            <span>Total</span>
-            <span>₹{Math.round(total).toLocaleString("en-IN")}</span>
-          </div>
-          <button className="btn btn-dark full">Proceed to Checkout</button>
-        </aside>
+        <Link to="/shop" className="text-link cart-link">Continue shopping</Link>
       </div>
+      {cartItems.length > 0 && <aside className="summary-card" aria-live="polite">
+        <h2>Price summary</h2>
+        {needsReview && <p role="status">Items needing review are excluded from this estimate.</p>}
+        <div className="summary-row"><span>Subtotal</span><span>{money(summary.subtotal)}</span></div>
+        <div className="summary-row"><span>Standard delivery</span>
+          <span>{summary.delivery ? money(summary.delivery) : "Free"}</span></div>
+        <div className="summary-row total"><span>Total</span><span>{money(summary.total)}</span></div>
+        <p className="tiny muted">Demo cart only. No money moves. Nothing ships.</p>
+      </aside>}
     </section>
   );
 }
-
-export default Cart;

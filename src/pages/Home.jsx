@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
+import ProductImage from "../components/ProductImage";
 
 function Home({ products, allProducts }) {
   const categories = [...new Set(allProducts.map((product) => product.category))].slice(0, 4);
+  const featured = allProducts.find((product) => product.variants[0]?.images.length);
 
   return (
     <div>
@@ -18,17 +20,14 @@ function Home({ products, allProducts }) {
               <Link to="/shop" className="btn btn-dark">
                 Shop Collection
               </Link>
-              <Link to="/shop" className="btn btn-light">
-                Explore New Arrivals
-              </Link>
+              {featured && <Link to={"/product/" + featured.id} className="btn btn-light">
+                View {featured.name}
+              </Link>}
             </div>
           </div>
-          <div className="hero-image-panel">
-            <img
-              src="https://images.unsplash.com/photo-1463100099107-aa0980c362e6?auto=format&fit=crop&w=1200&q=80"
-              alt="Premium shoes"
-            />
-          </div>
+          {featured && <div className="hero-image-panel">
+            <ProductImage eager product={featured} src={featured.variants[0].images[0]} />
+          </div>}
         </div>
       </section>
 
@@ -55,7 +54,7 @@ function Home({ products, allProducts }) {
           </div>
           <div className="category-grid">
             {categories.map((category) => (
-              <Link key={category} to={`/shop?category=${category}`} className="category-card">
+              <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`} className="category-card">
                 <span>{category}</span>
               </Link>
             ))}
@@ -63,27 +62,6 @@ function Home({ products, allProducts }) {
         </div>
       </section>
 
-      <section className="section">
-        <div className="container sale-banner">
-          <p>Flat 20% OFF on selected premium pairs.</p>
-          <Link to="/shop" className="btn btn-dark">
-            Shop Sale
-          </Link>
-        </div>
-      </section>
-
-      <section className="section newsletter-section">
-        <div className="container newsletter">
-          <div>
-            <h2>Join Our Private List</h2>
-            <p className="muted">Early access to capsule drops and exclusive member offers.</p>
-          </div>
-          <form className="newsletter-form" onSubmit={(e) => e.preventDefault()}>
-            <input type="email" placeholder="Enter your email" />
-            <button className="btn btn-dark">Subscribe</button>
-          </form>
-        </div>
-      </section>
     </div>
   );
 }

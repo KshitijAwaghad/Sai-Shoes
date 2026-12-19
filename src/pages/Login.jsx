@@ -1,88 +1,54 @@
-import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { Link, useNavigate } from "react-router-dom";
+import { useStore } from "../context/StoreContext";
+import { personas } from "../store/state";
 
-function Login() {
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ name: "", email: "", password: "", confirmPassword: "" });
-  const [error, setError] = useState("");
-  const { user, loginUser, registerUser } = useAuth();
+export default function Login({ staff = false }) {
+  const { persona, switchProfile, dispatch, temporary, products, profile } = useStore();
+  const removed = profile.wishlist.filter((id) => !products.some((product) => product.id === id));
   const navigate = useNavigate();
+  const choices = personas.filter((p) => (p.role === "admin") === staff);
 
-  if (user) return <Navigate to={user.role === "admin" ? "/admin/dashboard" : "/"} replace />;
+  function enter(profile) {
+    switchProfile(profile);
+    navigate(profile.role === "admin" ? "/admin/dashboard" : "/shop");
+  }
 
-  const onSubmit = (e) => {
-    e.preventDefault();
-    setError("");
-
-    let res;
-    if (mode === "register") {
-      if (form.password !== form.confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-      }
-      res = registerUser(form.name.trim(), form.email.trim(), form.password);
-    } else {
-      res = loginUser(form.email.trim(), form.password);
-    }
-
-    if (!res.ok) return setError(res.message);
-    navigate("/");
-  };
+  async function reset() {
+    if (!window.confirm("Reset the demo catalogue, all profile bags, saved pairs and sample history in this browser? Original Sai Shoes data and theme are kept.")) return;
+    if (await dispatch({ type: "reset" }, "Demo reset")) enter(personas[0]);
+  }
 
   return (
-    <section className="section">
-      <div className="container auth-wrap">
-        <form className="auth-card" onSubmit={onSubmit}>
-          <div className="auth-switch">
-            <button type="button" className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>
-              Login
-            </button>
-            <button type="button" className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>
-              Create Account
-            </button>
-          </div>
-          <h2>{mode === "login" ? "User Login" : "Create Account"}</h2>
-          <p className="muted">
-            {mode === "login"
-              ? "Sign in to manage your cart and wishlist."
-              : "Create your account to save cart and wishlist instantly."}
+    <section className="container profile-layout section">
+      <div>
+        <p className="eyebrow">Sai Shoes / {staff ? "Demo tools" : "Demo store"}</p>
+        <h1>{staff ? "Staff view" : "Who’s shopping?"}</h1>
+        <p className="muted">{staff
+          ? "Edit the sample catalogue shared by all profiles in this browser. Anyone can try this simulated staff role."
+          : "Each profile has its own cart and saved pairs. Switch any time. No account or personal details needed."}</p>
+        <p className="tiny">No money moves. Nothing ships.</p>
+        {!staff && removed.map((id) => (
+          <p key={id} className="repair">Saved pair #{id} is no longer available.{" "}
+            <button className="text-btn text-link" onClick={() => dispatch({ type: "wishlist", id })}>Remove from saved</button>
           </p>
-          {error && <p className="auth-error">{error}</p>}
-          {mode === "register" && (
-            <>
-              <label>Full Name</label>
-              <input type="text" required value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} />
-            </>
-          )}
-          <label>Email</label>
-          <input type="email" required value={form.email} onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))} />
-          <label>Password</label>
-          <input
-            type="password"
-            required
-            value={form.password}
-            onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}
-          />
-          {mode === "register" && (
-            <>
-              <label>Confirm Password</label>
-              <input
-                type="password"
-                required
-                value={form.confirmPassword}
-                onChange={(e) => setForm((prev) => ({ ...prev, confirmPassword: e.target.value }))}
-              />
-            </>
-          )}
-          <button className="btn btn-dark full">{mode === "login" ? "Login" : "Create Account"}</button>
-          <p className="tiny muted">
-            Admin? <Link to="/admin/login">Go to Admin Login</Link>
-          </p>
-        </form>
+        ))}
+      </div>
+      <div>
+        {choices.map((choice) => (
+          <button key={choice.id} className="profile-row" onClick={() => enter(choice)}>
+            <span><strong>{choice.name}</strong>{choice.id === persona.id && " · Current"}
+              <span className="muted tiny">{choice.detail}</span>
+            </span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        ))}
+        <div className="profile-tools">
+          <Link className="text-link" to={staff ? "/login" : "/admin/login"}>
+            {staff ? "Shopper profiles" : "Try staff view"}
+          </Link>
+          {staff && <button className="text-btn" onClick={reset}>Reset {temporary ? "temporary session" : "demo data"}</button>}
+        </div>
       </div>
     </section>
   );
 }
-
-export default Login;
