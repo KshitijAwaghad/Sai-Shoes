@@ -8,9 +8,10 @@ const ITEMS_PER_PAGE = 8;
 function Shop({ products }) {
   const [searchParams] = useSearchParams();
   const queryCategory = searchParams.get("category") || "";
+  const [query, setQuery] = useState(searchParams.get("q")?.trim() ?? "");
 
   const [selectedCategory, setSelectedCategory] = useState(queryCategory);
-  const [selectedSize, setSelectedSize] = useState("");
+  const [selectedSize, setSelectedSize] = useState(searchParams.get("size") ?? "");
   const [selectedBrand, setSelectedBrand] = useState("");
   const [selectedColor, setSelectedColor] = useState("");
   const ceiling = Math.max(10000, ...products.map((product) => Math.ceil(unitPrice(product) / 10000) * 100));
@@ -26,12 +27,14 @@ function Shop({ products }) {
 
   const filteredProducts = useMemo(() => {
     let list = products.filter((product) => {
+      const matches = [product.name, product.brand, product.category].some((value) =>
+        value.toLowerCase().includes(query.toLowerCase()));
       const categoryMatch = selectedCategory ? product.category === selectedCategory : true;
       const sizeMatch = selectedSize ? product.sizes.includes(Number(selectedSize)) : true;
       const brandMatch = selectedBrand ? product.brand === selectedBrand : true;
       const colorMatch = selectedColor ? product.colors.includes(selectedColor) : true;
       const priceMatch = unitPrice(product) <= maxPrice * 100;
-      return categoryMatch && sizeMatch && brandMatch && colorMatch && priceMatch;
+      return matches && categoryMatch && sizeMatch && brandMatch && colorMatch && priceMatch;
     });
 
     if (sortBy === "price-asc") list.sort((a, b) => unitPrice(a) - unitPrice(b));
@@ -40,13 +43,14 @@ function Shop({ products }) {
     if (sortBy === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
 
     return list;
-  }, [products, selectedCategory, selectedSize, selectedBrand, selectedColor, maxPrice, sortBy]);
+  }, [products, query, selectedCategory, selectedSize, selectedBrand, selectedColor, maxPrice, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
   const pageNumber = Math.min(currentPage, totalPages);
   const paginatedProducts = filteredProducts.slice((pageNumber - 1) * ITEMS_PER_PAGE, pageNumber * ITEMS_PER_PAGE);
 
   const resetFilters = () => {
+    setQuery("");
     setSelectedCategory("");
     setSelectedSize("");
     setSelectedBrand("");
@@ -113,7 +117,7 @@ function Shop({ products }) {
 
         <div>
           <div className="shop-toolbar">
-            <h2>Shop Collection</h2>
+            <h2>{query ? "Results for “" + query + "”" : "Shop Collection"}</h2>
             <select aria-label="Sort" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}>
               <option value="featured">Sort: Featured</option>
               <option value="price-asc">Price: Low to High</option>
