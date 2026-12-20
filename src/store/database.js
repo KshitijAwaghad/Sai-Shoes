@@ -3,6 +3,11 @@ import { applyAction, createState, personas } from "./state.js";
 const databaseName = "india-on-foot";
 const table = "store";
 
+const hasKey = (line) => typeof line?.key === "string";
+const validOptions = (options) => options === undefined ||
+  (typeof options?.pin === "string" && typeof options.code === "string" &&
+    ["standard", "express"].includes(options.method));
+
 function validate(state) {
   const valid = state?.version === 1 && state.migrationVersion === 1 &&
     Number.isSafeInteger(state.revision) && Number.isSafeInteger(state.nextLine) &&
@@ -12,8 +17,11 @@ function validate(state) {
       Array.isArray(p.variants) && p.variants.every((v) => Array.isArray(v?.images))) &&
     personas.every(({ id }) => {
       const profile = state.profiles?.[id];
-      return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) &&
-        profile.bag.every((line) => typeof line?.key === "string");
+      return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) && profile.bag.every(hasKey) &&
+        (profile.later === undefined || (Array.isArray(profile.later) && profile.later.every(hasKey))) &&
+        (profile.buyNow === undefined || hasKey(profile.buyNow)) &&
+        (profile.removed === undefined || hasKey(profile.removed)) &&
+        validOptions(profile.bagOptions) && validOptions(profile.directOptions);
     });
   if (!valid) throw new Error("Unsupported or damaged demo store.");
 }

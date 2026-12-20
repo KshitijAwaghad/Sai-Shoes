@@ -1,5 +1,7 @@
 import { available, buildProduct, catalogue, findVariant } from "./catalogue.js";
+import { changeBag, validQuantity } from "./bag.js";
 import { coupons, unitPrice } from "./pricing.js";
+export { resolveLine } from "./bag.js";
 
 export const personas = [
   { id: "guest", name: "Guest", role: "guest", detail: "Shop without an account" },
@@ -12,20 +14,6 @@ const newProfile = () => ({
   bag: [], wishlist: [], recent: [], searches: [], compare: [], alerts: [], addresses: [], orders: [],
 });
 const validId = (id) => Number.isSafeInteger(id) && id > 0;
-const validQuantity = (n) => Number.isSafeInteger(n) && n > 0;
-
-// Bag line = { key, id, name, size, color, sku, quantity, unit (paise) }.
-// Only legacy lines awaiting repair can have a missing sku. Derive status on each read.
-export function resolveLine(products, line) {
-  const product = products.find((item) => item.id === line.id);
-  const variant = findVariant(product, line.size, line.color);
-  let issue;
-  if (!product) issue = "No longer in the catalogue";
-  else if (!variant || variant.sku !== line.sku) issue = "Choose a valid size and colour";
-  else if (available(variant) < line.quantity) issue = "Quantity unavailable";
-  else if (unitPrice(product) !== line.unit) issue = "Price changed. Review this pair";
-  return { ...line, product, variant, issue };
-}
 
 export function createState(storage) {
   const warnings = new Set();
@@ -70,35 +58,6 @@ export function createState(storage) {
     products, profiles, coupons: structuredClone(coupons), warnings: [...warnings],
     theme: storage?.getItem("saishoes_theme") === "dark" ? "dark" : "light",
   };
-}
-
-function changeBag(state, profile, action) {
-  const { bag } = profile;
-  const line = bag.find((item) => item.key === action.key);
-  if ((action.type !== "add" || action.key != null) && !line) throw new Error("This item has already changed.");
-  if (action.type === "remove") {
-    profile.bag = bag.filter((item) => item !== line);
-    return;
-  }
-  if (action.type === "quantity") {
-    const { variant, issue } = resolveLine(state.products, line);
-    const next = line.quantity + action.delta;
-    if (issue || !validQuantity(next) || next > available(variant)) throw new Error(issue || "Quantity unavailable");
-    line.quantity = next;
-    return;
-  }
-  const product = state.products.find((item) => item.id === action.id);
-  const variant = findVariant(product, action.size, action.color);
-  if (!variant || (line && line.id !== action.id)) throw new Error("Choose a valid size and colour.");
-  const unit = unitPrice(product);
-  if (unit !== action.unit) throw new Error("The price changed. Review the pair again.");
-  const existing = bag.find((item) => item !== line && item.sku === variant.sku && item.unit === unit);
-  const quantity = (existing?.quantity ?? 0) + (action.quantity ?? 1);
-  if (!validQuantity(action.quantity ?? 1) || quantity > available(variant)) throw new Error("Not enough stock for this size.");
-  if (line) bag.splice(bag.indexOf(line), 1);
-  if (existing) existing.quantity = quantity;
-  else bag.push({ key: line?.key ?? "bag-" + state.nextLine++, id: product.id, name: product.name,
-    sku: variant.sku, size: variant.size, color: variant.color, unit, quantity });
 }
 
 // Called synchronously on an isolated transaction snapshot. Failed actions never commit.
@@ -162,6 +121,12 @@ export function applyAction(state, actor, action) {
       variant.stock = action.stock;
       break;
     }
+    case "delivery":
+    case "buyNow":
+    case "undo":
+    case "saveLater":
+    case "restoreLater":
+    case "forgetLater":
     case "add":
     case "remove":
     case "quantity":

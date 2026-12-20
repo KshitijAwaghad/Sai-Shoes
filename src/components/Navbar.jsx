@@ -51,7 +51,7 @@ export default function Navbar() {
           <Icon name="account" />
         </Link>
         <Link to="/cart" className="bag-link" aria-label={"Bag (" + cartCount + ")"}>
-          <Icon name="bag" /><span>Bag </span>({cartCount})
+          <Icon name="bag" /><span>Bag </span><b className="bag-count" key={cartCount}>({cartCount})</b>
         </Link>
       </div>
       <dialog ref={dialog} className="nav-panel" aria-label={panel === "menu" ? "Menu" : "Search catalogue"}
