@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/Brand";
+import CityTabs from "../components/CityTabs";
+import useChapterSwitch from "./useChapterSwitch";
 import ProductCard from "../components/ProductCard";
 import { resolveChapters } from "../data/chapters";
 import { available } from "../store/catalogue";
@@ -8,17 +10,17 @@ import { money, unitPrice } from "../store/pricing";
 
 const number = (value) => String(value).padStart(2, "0");
 
-function Scene({ chapter }) {
-  const [failed, setFailed] = useState(false);
+function Scene({ chapter, stage, imageRef, onFinish, onError }) {
   const { image, alt, wideFocus, portraitFocus } = chapter;
-  if (failed) return <p className="missing-scene" role="status">Scene unavailable</p>;
   return (
-    <picture className="scene" style={{ "--wide-focus": wideFocus, "--portrait-focus": portraitFocus }}>
+    <picture className="scene" data-stage={stage} aria-hidden={stage === "pending" || stage === "previous"}
+      onAnimationEnd={onFinish} style={{ "--wide-focus": wideFocus, "--portrait-focus": portraitFocus,
+        "--wide-scale": chapter.wideScale, "--portrait-scale": chapter.portraitScale }}>
       <source media="(max-width: 699px)" type="image/avif" srcSet={image + "-portrait.avif"} width="900" height="1200" />
       <source media="(max-width: 699px)" type="image/webp" srcSet={image + "-portrait.webp"} width="900" height="1200" />
       <source type="image/avif" srcSet={image + "-wide.avif"} />
-      <img src={image + "-wide.webp"} width="1774" height="887" alt={alt} fetchpriority="high"
-        onError={() => setFailed(true)} />
+      <img ref={imageRef} src={image + "-wide.webp"} width="1774" height="887" alt={alt} fetchpriority="high"
+        onError={onError} />
     </picture>
   );
 }
@@ -55,9 +57,9 @@ function PairShelf({ chapter, products }) {
 }
 
 export default function Home({ products }) {
-  const [selection, setSelection] = useState("chennai");
-  const chapters = resolveChapters(products);
-  const active = chapters.find((chapter) => chapter.slug === selection) ?? chapters[0];
+  const chapters = useMemo(() => resolveChapters(products), [products]);
+  const scene = useChapterSwitch(chapters);
+  const { active, previous, pending, notice } = scene;
   if (!active) {
     return (
       <section className="section container">
@@ -69,11 +71,26 @@ export default function Home({ products }) {
   }
 
   const { featured, city, time, url, cta } = active;
+  const direction = chapters.indexOf(previous) < chapters.indexOf(active) ? "forward" : "backward";
   return (
     <div className="campaign">
       <section className="opening" aria-label="One day across India">
-        <div className="billboard">
-          <Scene key={active.slug} chapter={active} />
+        <CityTabs chapters={chapters} active={active} pending={pending} onSelect={scene.select} />
+        <div className="billboard" role="tabpanel" aria-labelledby={"tab-" + active.slug} id="city-scene">
+          {previous && !scene.broken && <Scene key={previous.slug} chapter={previous} stage="previous" />}
+          {!scene.broken && <Scene key={active.slug} chapter={active} stage={previous ? direction : "current"}
+            onFinish={scene.finish} onError={scene.markBroken} />}
+          {pending && <Scene key={pending.slug} chapter={pending} stage="pending" imageRef={scene.nextImage} />}
+          <div className="scene-notice" role="status">
+            {scene.broken && !notice && <>
+              <span>Scene unavailable</span>
+              <button className="text-btn" onClick={scene.retry}>Retry</button>
+            </>}
+            {notice && <>
+              <span>{notice.city} {scene.failed ? "photo unavailable" : "is loading…"}</span>
+              <Link to={notice.url}>{notice.cta} ↗</Link>
+            </>}
+          </div>
           <div className="campaign-copy">
             <p className="dateline" aria-live="polite" aria-atomic="true">
               <span>{number(chapters.indexOf(active) + 1)} / {number(chapters.length)}</span>
@@ -85,17 +102,6 @@ export default function Home({ products }) {
               <Link className="all-mobile" to="/shop">Shop all</Link>
             </div>
           </div>
-        </div>
-        <div className="city-strip" role="group" aria-label="Choose a city"
-          style={{ "--count": chapters.length }}>
-          {chapters.map((chapter) => (
-            <button key={chapter.slug} aria-pressed={chapter === active}
-              onClick={() => setSelection(chapter.slug)}>
-              <img src={chapter.image + "-thumb.webp"} alt="" width="360" height="200"
-                onError={(event) => { event.currentTarget.hidden = true; }} />
-              <span><time>{chapter.time}</time><strong>{chapter.city}</strong></span>
-            </button>
-          ))}
         </div>
         {featured && (
           <Link className="featured-link" to={"/product/" + featured.id}>

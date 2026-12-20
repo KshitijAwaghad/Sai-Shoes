@@ -20,6 +20,7 @@
   --mast-height: 68px;
   --strip-height: clamp(96px, 8.5vw, 150px);
   --feedback: 160ms ease;
+  --step: 400ms cubic-bezier(.55, .04, .24, 1);
   --sheet: var(--paper);
   --rule: color-mix(in srgb, var(--text) 25%, transparent);
 }
@@ -240,11 +241,45 @@ body:has(.nav-panel[open]) {
 
 .scene {
   z-index: -2;
+  overflow: hidden;
+  --slant: 21%;
 }
 
 .scene img {
   object-fit: cover;
   object-position: var(--wide-focus);
+  /* Static crop adjustment keeps the front of the sole on the same ground line. */
+  transform: scale(var(--wide-scale, 1));
+  transform-origin: 41% 0%;
+}
+
+.scene[data-stage="pending"] {
+  opacity: 0;
+}
+
+.scene[data-stage="forward"], .scene[data-stage="backward"] {
+  animation: scene-fade var(--step) both;
+}
+
+@keyframes scene-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* The shoes face left. Sweep from the heel to the toe on forward travel. */
+@supports (clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%)) {
+  .scene[data-stage="forward"] { animation-name: step-forward; }
+  .scene[data-stage="backward"] { animation-name: step-backward; }
+
+  @keyframes step-forward {
+    from { clip-path: polygon(calc(100% + var(--slant)) 0, 100% 0, 100% 100%, 100% 100%); }
+    to { clip-path: polygon(0 0, 100% 0, 100% 100%, calc(-1 * var(--slant)) 100%); }
+  }
+
+  @keyframes step-backward {
+    from { clip-path: polygon(0 0, 0 0, calc(-1 * var(--slant)) 100%, 0 100%); }
+    to { clip-path: polygon(0 0, calc(100% + var(--slant)) 0, 100% 100%, 0 100%); }
+  }
 }
 
 .billboard::after {
@@ -256,10 +291,25 @@ body:has(.nav-panel[open]) {
     linear-gradient(0deg, rgb(6 4 2 / .82), transparent 19%);
 }
 
-.missing-scene {
+.scene-notice {
   position: absolute;
   right: var(--gutter);
   top: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding-inline: .8em;
+  background: var(--ink);
+  font-size: .875rem;
+}
+
+.scene-notice a, .scene-notice button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .campaign-copy {
@@ -377,6 +427,8 @@ body:has(.nav-panel[open]) {
 }
 
 .city-strip {
+  position: relative;
+  grid-area: 2 / 1;
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   min-height: var(--strip-height);
@@ -414,11 +466,24 @@ body:has(.nav-panel[open]) {
   background: var(--rule);
 }
 
-.city-strip button[aria-pressed="true"]::before {
-  background: var(--orange);
+.city-strip button[aria-busy="true"]::before {
+  background: repeating-linear-gradient(90deg, var(--orange) 0 6px, transparent 6px 10px);
 }
 
-.city-strip button[aria-pressed="true"] strong {
+.city-strip::after {
+  content: "";
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0 0 auto;
+  height: 4px;
+  border-inline: .75vw solid transparent;
+  background: var(--orange) content-box;
+  pointer-events: none;
+  transform: translateX(calc(var(--selected) * 100%));
+  transition: transform var(--step);
+}
+
+.city-strip button[aria-selected="true"] strong {
   font-weight: 850;
 }
 
@@ -745,8 +810,24 @@ body:has(.nav-panel[open]) {
     align-items: stretch;
   }
 
+  .scene {
+    --slant: 56%;
+  }
+
   .scene img {
     object-position: var(--portrait-focus);
+    transform: scale(var(--portrait-scale, 1));
+    transform-origin: var(--portrait-focus);
+  }
+
+  .scene-notice {
+    inset: auto auto calc(6vw + 64px) var(--gutter);
+    max-width: calc(100% - 2 * var(--gutter));
+    font-size: .8125rem;
+  }
+
+  .scene-notice a {
+    white-space: nowrap;
   }
 
   .billboard::after {
@@ -793,7 +874,7 @@ body:has(.nav-panel[open]) {
   }
 
   .featured-link {
-    grid-area: auto;
+    grid-area: 3 / 1;
     justify-self: stretch;
     margin: 0 var(--gutter);
     padding: 16px 0;
@@ -826,6 +907,11 @@ body:has(.nav-panel[open]) {
   .city-strip button::before {
     height: 3px;
     inset-inline: 6px;
+  }
+
+  .city-strip::after {
+    height: 3px;
+    border-inline-width: 6px;
   }
 
   .city-strip img:not([hidden]) {
@@ -878,6 +964,13 @@ body:has(.nav-panel[open]) {
   .city-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     row-gap: 8px;
+    grid-auto-rows: 1fr;
+  }
+
+  .city-strip::after {
+    transform: translate(calc(var(--column) * 100%), calc(var(--row) * (100% + 8px)));
+    height: 100%;
+    background: linear-gradient(var(--orange), var(--orange)) top / 100% 3px no-repeat content-box;
   }
 
   .city-strip button {
