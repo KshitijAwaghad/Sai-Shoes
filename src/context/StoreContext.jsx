@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "react-toastify";
 import { openStore } from "../store/database";
 import { personas } from "../store/state";
+import { resolveAlerts } from "../store/discovery";
 
 const StoreContext = createContext(null);
 const ready = openStore();
@@ -19,7 +20,24 @@ function initialPersona() {
 function ConnectedStore({ store, children }) {
   const state = useSyncExternalStore(store.subscribe, store.snapshot);
   const [persona, setPersona] = useState(initialPersona);
-  const profile = state.profiles[persona.id];
+  // Profiles saved before discovery have no search, comparison or alert lists.
+  const profile = { recent: [], searches: [], compare: [], alerts: [], ...state.profiles[persona.id] };
+  const alerts = resolveAlerts(state.products, profile.alerts);
+  const readyAlerts = alerts.filter((alert) => alert.ready);
+  const previousAlerts = useRef(new Set());
+
+  useEffect(() => {
+    const current = new Set(readyAlerts.map((alert) => persona.id + ":" + alert.sku));
+    for (const key of previousAlerts.current) {
+      if (!current.has(key)) toast.dismiss(key);
+    }
+    for (const key of current) {
+      if (!previousAlerts.current.has(key)) {
+        toast.info("Back in stock · Check your alerts in Saved pairs.", { toastId: key });
+      }
+    }
+    previousAlerts.current = current;
+  }, [persona.id, readyAlerts]);
 
   function switchProfile(next) {
     try { sessionStorage.setItem(sessionKey, next.id); }
@@ -44,7 +62,7 @@ function ConnectedStore({ store, children }) {
 
   return (
     <StoreContext.Provider value={{ products: state.products, theme: state.theme, offers: state.coupons,
-      persona, profile, switchProfile, dispatch, temporary: store.temporary }}>
+      persona, profile, alerts, readyCount: readyAlerts.length, switchProfile, dispatch, temporary: store.temporary }}>
       {store.temporary && <div role="status" className="store-notice">Temporary demo · Changes will be lost on reload.</div>}
       {state.warnings.length > 0 && (
         <div className="store-notice" role="status">{state.warnings.join(" ")} Original data is untouched.</div>

@@ -19,6 +19,10 @@ export default function Footer() {
       <div>
         <h2>Your pairs</h2>
         <Link to="/wishlist">Saved</Link>
+        <Link to="/wishlist?view=recent">Recently viewed</Link>
+        <Link to="/wishlist?view=alerts">Restock alerts</Link>
+        <Link to="/compare">Compare pairs</Link>
+        <Link to="/finder">Shoe finder</Link>
         <Link to="/cart">Bag</Link>
         <Link to="/login">Account · {persona.name}</Link>
       </div>

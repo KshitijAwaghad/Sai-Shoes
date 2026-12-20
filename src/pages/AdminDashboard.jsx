@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useStore } from "../context/StoreContext";
 import { money, unitPrice } from "../store/pricing";
 import { localImage } from "../store/catalogue";
+import { StockControl } from "../components/Restock";
 
 const emptyForm = {
   name: "", brand: "", price: "", discount: "0", category: "", sizes: "", colors: "", rating: "", image: "",
@@ -90,7 +91,7 @@ export default function AdminDashboard({ products }) {
           <tbody>
             {products.map((product) => (
               <tr key={product.id}>
-                <td>{product.name}</td><td>{product.brand}</td><td>{money(unitPrice(product))}</td>
+                <td><span>{product.name}</span><StockControl product={product} /></td><td>{product.brand}</td><td>{money(unitPrice(product))}</td>
                 <td>{product.category}</td>
                 <td className="action-cell">
                   <button onClick={() => edit(product)}>Edit</button>

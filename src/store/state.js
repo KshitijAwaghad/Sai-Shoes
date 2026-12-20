@@ -8,7 +8,9 @@ export const personas = [
   { id: "staff", name: "Staff", role: "admin", detail: "Manage the demo catalogue" },
 ];
 
-const newProfile = () => ({ bag: [], wishlist: [], recent: [], addresses: [], orders: [] });
+const newProfile = () => ({
+  bag: [], wishlist: [], recent: [], searches: [], compare: [], alerts: [], addresses: [], orders: [],
+});
 const validId = (id) => Number.isSafeInteger(id) && id > 0;
 const validQuantity = (n) => Number.isSafeInteger(n) && n > 0;
 
@@ -112,6 +114,54 @@ export function applyAction(state, actor, action) {
       else if (state.products.some((p) => p.id === action.id)) profile.wishlist.push(action.id);
       else throw new Error("This product is no longer available.");
       break;
+    case "view":
+      if (state.products.some((p) => p.id === action.id)) {
+        profile.recent = [action.id, ...(profile.recent ?? []).filter((id) => id !== action.id)].slice(0, 8);
+      }
+      break;
+    case "search": {
+      const query = action.query.trim().slice(0, 70);
+      if (query) profile.searches = [query, ...(profile.searches ?? [])
+        .filter((q) => q.toLowerCase() !== query.toLowerCase())].slice(0, 6);
+      break;
+    }
+    case "clearHistory":
+      if (!["recent", "searches", "compare"].includes(action.list)) throw new Error("Unknown list.");
+      profile[action.list] = [];
+      break;
+    case "compare": {
+      const list = profile.compare ?? [];
+      if (list.includes(action.id)) profile.compare = list.filter((id) => id !== action.id);
+      else {
+        if (!state.products.some((p) => p.id === action.id)) throw new Error("Pair no longer available.");
+        if (list.length >= 3) throw new Error("Remove a pair to compare another. The limit is three.");
+        profile.compare = [...list, action.id];
+      }
+      break;
+    }
+    case "alert": {
+      const alerts = profile.alerts ?? [];
+      if (alerts.some((a) => a.sku === action.sku)) {
+        profile.alerts = alerts.filter((a) => a.sku !== action.sku);
+        break;
+      }
+      const product = state.products.find((p) => p.id === action.id);
+      const variant = product?.variants.find((v) => v.sku === action.sku);
+      if (!variant?.active || available(variant)) throw new Error("This size is no longer awaiting stock.");
+      profile.alerts = [...alerts, { id: product.id, name: product.name, sku: variant.sku,
+        size: variant.size, color: variant.color }];
+      break;
+    }
+    case "stock": {
+      if (actor !== "staff") throw new Error("Switch to the staff demo first.");
+      const product = state.products.find((p) => p.id === action.id);
+      const variant = product?.variants.find((v) => v.sku === action.sku);
+      if (!variant?.active || !Number.isSafeInteger(action.stock) || action.stock < variant.held) {
+        throw new Error("Check the size and stock. Held units must stay reserved.");
+      }
+      variant.stock = action.stock;
+      break;
+    }
     case "add":
     case "remove":
     case "quantity":
@@ -126,6 +176,10 @@ export function applyAction(state, actor, action) {
       if (action.type === "deleteProduct") {
         if (!previous) throw new Error("Choose a product.");
         state.products.splice(index, 1);
+        for (const owner of Object.values(state.profiles)) {
+          owner.compare = (owner.compare ?? []).filter((id) => id !== action.id);
+          owner.recent = (owner.recent ?? []).filter((id) => id !== action.id);
+        }
         break;
       }
       const id = previous?.id ?? Math.max(Date.now(), ...state.products.map((p) => Number(p.id) + 1 || 0));

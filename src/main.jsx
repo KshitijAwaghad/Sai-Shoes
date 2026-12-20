@@ -11,6 +11,7 @@ import "@fontsource/poppins/latin-700.css";
 import "react-toastify/dist/ReactToastify.css";
 import "./index.css";
 import "./campaign.css";
+import "./discovery.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
