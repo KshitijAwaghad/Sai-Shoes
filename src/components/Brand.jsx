@@ -18,6 +18,7 @@ export function Wordmark() {
 }
 
 const paths = {
+  filters: "M2 7h5m4 0h11M2 17h11m4 0h5M7 5h4v4H7zM13 15h4v4h-4z",
   arrow: "M5 19 19 5M5 5h14v14",
   heart: "M12 21C9.4 18.5 2 13.4 2 7.8a5.3 5.3 0 0 1 10-2.1 5.3 5.3 0 0 1 10 2.1C22 13.4 14.6 18.5 12 21Z",
   search: "M16 16l6 6M18.5 10.25a8.25 8.25 0 1 1-16.5 0 8.25 8.25 0 0 1 16.5 0Z",

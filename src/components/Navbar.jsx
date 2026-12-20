@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import { useCart } from "../context/CartContext";
+import SearchForm from "./SearchForm";
 import { Icon, Wordmark } from "./Brand";
 
 const primary = [
@@ -9,7 +10,7 @@ const primary = [
 ];
 
 export default function Navbar() {
-  const { products, profile, persona, theme, dispatch } = useStore();
+  const { products, profile, persona, theme, dispatch, readyCount } = useStore();
   const { cartCount } = useCart();
   const [panel, setPanel] = useState(null);
   const dialog = useRef(null);
@@ -31,7 +32,7 @@ export default function Navbar() {
     <header className="masthead">
       <a className="skip-link" href="#main">Skip to content</a>
       <button className="nav-icon menu-toggle" onClick={() => setPanel("menu")} aria-label="Open menu"
-        aria-haspopup="dialog" aria-expanded={panel === "menu"}><Icon name="menu" /></button>
+        aria-haspopup="dialog" aria-expanded={panel === "menu"}><Icon name="menu" />{readyCount > 0 && <span className="stock-dot" />}</button>
       <Link to="/" aria-label="Sai Shoes home" className="home-link"><Wordmark /></Link>
       <nav className="primary-links" aria-label="Shop">
         <Link to="/shop">Shop all</Link>
@@ -42,8 +43,9 @@ export default function Navbar() {
         <button className="nav-icon" aria-label="Search" aria-haspopup="dialog" onClick={() => setPanel("search")}>
           <Icon name="search" />
         </button>
-        <Link className="nav-icon desktop-tool" to="/wishlist" aria-label={"Saved pairs (" + profile.wishlist.length + ")"}>
+        <Link className="nav-icon desktop-tool saved-tool" to="/wishlist" aria-label={"Saved pairs (" + profile.wishlist.length + ")" + (readyCount ? ", back in stock" : "")}>
           <Icon name="heart" filled={profile.wishlist.length > 0} />
+          {readyCount > 0 && <span className="stock-dot" />}
         </Link>
         <Link className="nav-icon desktop-tool" to="/login" aria-label={"Account · " + persona.name}>
           <Icon name="account" />
@@ -65,7 +67,10 @@ export default function Navbar() {
             <nav className="mobile-links" aria-label="Site">
               <Link to="/shop">Shop all</Link>
               {categories.map(([label, category]) => <Link key={category} to={"/shop?category=" + category}>{label}</Link>)}
+              <Link to="/finder">Shoe finder</Link>
+              <Link to="/compare">Compare ({profile.compare.length})</Link>
               <Link to="/wishlist">Saved pairs ({profile.wishlist.length})</Link>
+              <Link to="/wishlist?view=alerts">Restock alerts{readyCount > 0 && " (" + readyCount + " ready)"}</Link>
               <Link to="/login">Account · {persona.name}</Link>
               <Link to={persona.role === "admin" ? "/admin/dashboard" : "/admin/login"}>Staff view</Link>
               <button className="text-btn" onClick={() => dispatch({ type: "theme" })}>
@@ -76,22 +81,5 @@ export default function Navbar() {
         </div>
       </dialog>
     </header>
-  );
-}
-
-function SearchForm() {
-  const navigate = useNavigate();
-  return (
-    <form role="search" className="search-form" action="/shop" onSubmit={(event) => {
-      event.preventDefault();
-      const query = new FormData(event.currentTarget).get("q").trim();
-      navigate(query ? "/shop?q=" + encodeURIComponent(query) : "/shop");
-    }}>
-      <label htmlFor="query">Find a pair</label>
-      <div>
-        <input type="search" id="query" name="q" placeholder="Model, brand or category" maxLength="70" required />
-        <button type="submit">Search</button>
-      </div>
-    </form>
   );
 }

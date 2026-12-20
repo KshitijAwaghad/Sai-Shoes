@@ -1,6 +1,8 @@
-// Unbranded category sketches stand in for missing shelf photographs only.
+// Unbranded category sketches stand in for missing photographs.
 // Never draw over an assigned image or infer a specific product colour.
 const outlines = {
+  Casual: "M12 100Q17 84 35 82L94 67L141 43Q156 36 167 59Q195 69 207 47Q218 56 221 93L163 95L119 103L27 109Z",
+  Sandals: "M12 102Q27 94 56 94L79 62L133 52L158 86L194 80L209 56L217 60L222 94L125 106L51 110Z",
   Sports: "M12 101Q17 89 39 88L78 80Q105 72 127 46L140 35Q150 35 155 52Q168 62 187 52L205 44Q212 44 213 59L225 90Q165 89 139 98Q44 113 12 101Z",
   Sneakers: "M12 98Q14 81 30 81L84 75L107 65L143 35L151 39L153 54Q176 67 204 47Q212 44 215 55L220 97Z",
   Boots: "M12 99Q14 83 33 82L64 78L107 57L132 16L145 19L147 29Q163 17 178 24L205 20Q211 19 212 26L207 59L222 93L152 95L50 106Z",
@@ -23,7 +25,7 @@ export default function PhotoPlaceholder({ product }) {
   const boot = category === "Boots";
   const casual = category === "Sneakers";
   const pattern = [1, 3, 7].includes(id) ? "panels" : [2, 9, 18].includes(id) ? "mesh" : "straps";
-  const upper = outlines[category];
+  const upper = Object.hasOwn(outlines, category) && outlines[category];
   const sole = formal
     ? "M10 101Q51 109 115 102L159 93H218V109H169L165 101Q70 120 10 107Z"
     : casual
@@ -37,7 +39,11 @@ export default function PhotoPlaceholder({ product }) {
           <path d={upper} fill="currentColor" fillOpacity=".04" />
           <path d={upper} strokeDasharray="2 2" strokeWidth=".65" transform="translate(2 4) scale(.98 .94)" />
           <path d={sole} fill="var(--sheet)" />
-          {formal ? (
+          {category === "Sandals" ? (
+            <path d="M55 94L112 89L152 85M80 62L112 89L132 53M12 102Q43 110 130 96L220 86" />
+          ) : category === "Casual" ? (
+            <path d="M29 87Q61 81 87 98L116 64L156 51M153 48L164 87M194 61L187 90" />
+          ) : formal ? (
             <>
               <FormalUpper id={id} />
               <path d="M174 98H216M174 102H216M191 60L185 92M49 86Q62 91 58 104" />

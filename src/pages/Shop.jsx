@@ -1,157 +1,93 @@
-import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
-import { unitPrice, money } from "../store/pricing";
+import { DesktopFilters, MobileFilters, labels } from "../components/Filters";
+import { Icon } from "../components/Brand";
+import { choices, discover, readFilters, shopUrl, sorts } from "../store/discovery";
+import { money } from "../store/pricing";
+import { useStore } from "../context/StoreContext";
 
-const ITEMS_PER_PAGE = 8;
+function describe(key, value) {
+  if (key === "available") return labels[key];
+  if (key === "min" || key === "max") return labels[key] + " " + money(value * 100);
+  return key === "size" ? "Size " + value : value;
+}
 
-function Shop({ products }) {
-  const [searchParams] = useSearchParams();
-  const queryCategory = searchParams.get("category") || "";
-  const [query, setQuery] = useState(searchParams.get("q")?.trim() ?? "");
+export default function Shop({ products }) {
+  const { profile, dispatch } = useStore();
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const filters = readFilters(params);
+  const options = choices(products);
+  const { items, count, pages, current } = discover(products, filters);
+  const applied = Object.keys(labels).filter((key) => filters[key]);
+  const selected = profile.compare.map((id) => products.find((p) => p.id === id)).filter(Boolean);
 
-  const [selectedCategory, setSelectedCategory] = useState(queryCategory);
-  const [selectedSize, setSelectedSize] = useState(searchParams.get("size") ?? "");
-  const [selectedBrand, setSelectedBrand] = useState("");
-  const [selectedColor, setSelectedColor] = useState("");
-  const ceiling = Math.max(10000, ...products.map((product) => Math.ceil(unitPrice(product) / 10000) * 100));
-  const [limit, setLimit] = useState(null);
-  const maxPrice = limit ?? ceiling;
-  const [sortBy, setSortBy] = useState("featured");
-  const [currentPage, setCurrentPage] = useState(1);
+  function update(changes, replace = false) {
+    navigate(shopUrl({ ...filters, ...changes, page: 1 }), { replace, state: { keepScroll: true } });
+  }
 
-  const categories = [...new Set(products.map((p) => p.category))];
-  const brands = [...new Set(products.map((p) => p.brand))];
-  const colors = [...new Set(products.flatMap((p) => p.colors))];
-  const sizes = [...new Set(products.flatMap((p) => p.sizes))].sort((a, b) => a - b);
-
-  const filteredProducts = useMemo(() => {
-    let list = products.filter((product) => {
-      const matches = [product.name, product.brand, product.category].some((value) =>
-        value.toLowerCase().includes(query.toLowerCase()));
-      const categoryMatch = selectedCategory ? product.category === selectedCategory : true;
-      const sizeMatch = selectedSize ? product.sizes.includes(Number(selectedSize)) : true;
-      const brandMatch = selectedBrand ? product.brand === selectedBrand : true;
-      const colorMatch = selectedColor ? product.colors.includes(selectedColor) : true;
-      const priceMatch = unitPrice(product) <= maxPrice * 100;
-      return matches && categoryMatch && sizeMatch && brandMatch && colorMatch && priceMatch;
-    });
-
-    if (sortBy === "price-asc") list.sort((a, b) => unitPrice(a) - unitPrice(b));
-    if (sortBy === "price-desc") list.sort((a, b) => unitPrice(b) - unitPrice(a));
-    if (sortBy === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
-    if (sortBy === "name") list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-
-    return list;
-  }, [products, query, selectedCategory, selectedSize, selectedBrand, selectedColor, maxPrice, sortBy]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / ITEMS_PER_PAGE));
-  const pageNumber = Math.min(currentPage, totalPages);
-  const paginatedProducts = filteredProducts.slice((pageNumber - 1) * ITEMS_PER_PAGE, pageNumber * ITEMS_PER_PAGE);
-
-  const resetFilters = () => {
-    setQuery("");
-    setSelectedCategory("");
-    setSelectedSize("");
-    setSelectedBrand("");
-    setSelectedColor("");
-    setLimit(null);
-    setSortBy("featured");
-    setCurrentPage(1);
-  };
-
+  const reset = () => navigate("/shop", { state: { keepScroll: true } });
+  const title = filters.finder ? "Your matches" : filters.q ? "Search results" : filters.category || "All pairs";
   return (
-    <section className="section">
-      <div className="container shop-layout">
-        <aside className="filters" onChange={() => setCurrentPage(1)}>
-          <div className="filter-head">
-            <h3>Filters</h3>
-            <button className="text-btn" onClick={resetFilters}>
-              Reset
-            </button>
+    <section className="collection discovery">
+      <header className="collection-head">
+        <h1>{title}<span>.</span></h1>
+        <div className="collection-tools">
+          <Link to="/finder">Shoe finder <Icon name="arrow" /></Link>
+          <Link to="/compare">Compare ({selected.length})</Link>
+        </div>
+      </header>
+      <div className="browse">
+        <DesktopFilters options={options} filters={filters} update={update} reset={reset} />
+        <div className="results">
+          <div className="result-bar">
+            <strong role="status">{count} {count === 1 ? "pair" : "pairs"}</strong>
+            <MobileFilters products={products} options={options} filters={filters} update={update} count={applied.length} />
+            <label><span>Sort by</span>
+              <select aria-label="Sort" value={filters.sort} onChange={(e) => update({ sort: e.target.value })}>
+                {Object.entries(sorts).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+              </select>
+            </label>
           </div>
-
-          <label htmlFor="category">Category</label>
-          <select id="category" value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-            <option value="">All</option>
-            {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
+          {applied.length > 0 && (
+            <div className="selections">
+              {applied.map((key) => (
+                <button key={key} aria-label={"Remove " + describe(key, filters[key])} onClick={() => update({ [key]: key === "available" ? false : "" })}>
+                  {describe(key, filters[key])} <Icon name="close" />
+                </button>
+              ))}
+              <button className="text-btn" onClick={reset}>Clear all</button>
+            </div>
+          )}
+          {count ? (
+            <div className="pair-grid">
+              {items.map((product) => <ProductCard key={product.id} product={product} filters={filters} />)}
+            </div>
+          ) : (
+            <div className="empty-edit">
+              <h2>No pairs found</h2>
+              <p>{!products.length ? "The demo catalogue is empty." :
+                filters.min && filters.max && Number(filters.min) > Number(filters.max)
+                  ? "The minimum price is above the maximum. Adjust either price."
+                  : "Remove a selection above or start again with the full collection."}</p>
+              {products.length > 0 && <button className="btn btn-dark" onClick={reset}>Show all pairs</button>}
+            </div>
+          )}
+          {pages > 1 && <nav className="page-links" aria-label="Results pages">
+            {current > 1 && <Link to={shopUrl({ ...filters, page: current - 1 })} aria-label="Previous page">←</Link>}
+            {Array.from({ length: pages }, (_, i) => i + 1).map((page) => (
+              <Link key={page} aria-current={page === current ? "page" : undefined}
+                data-return={"page-" + page} to={shopUrl({ ...filters, page })}>{page}</Link>
             ))}
-          </select>
-
-          <label htmlFor="price">Price up to {money(maxPrice * 100)}</label>
-          <input id="price" type="range" min="0" max={ceiling} step="100" value={maxPrice} onChange={(e) => setLimit(Number(e.target.value))} />
-
-          <label htmlFor="size">Size</label>
-          <select id="size" value={selectedSize} onChange={(e) => setSelectedSize(e.target.value)}>
-            <option value="">Any</option>
-            {sizes.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="brand">Brand</label>
-          <select id="brand" value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)}>
-            <option value="">All</option>
-            {brands.map((brand) => (
-              <option key={brand} value={brand}>
-                {brand}
-              </option>
-            ))}
-          </select>
-
-          <label htmlFor="color">Colour</label>
-          <select id="color" value={selectedColor} onChange={(e) => setSelectedColor(e.target.value)}>
-            <option value="">All</option>
-            {colors.map((color) => (
-              <option key={color} value={color}>
-                {color}
-              </option>
-            ))}
-          </select>
-        </aside>
-
-        <div>
-          <div className="shop-toolbar">
-            <h2>{query ? "Results for “" + query + "”" : "Shop Collection"}</h2>
-            <select aria-label="Sort" value={sortBy} onChange={(e) => { setSortBy(e.target.value); setCurrentPage(1); }}>
-              <option value="featured">Sort: Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Rating</option>
-              <option value="name">Name</option>
-            </select>
-          </div>
-
-          <div className="product-grid">
-            {paginatedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-
-          {paginatedProducts.length === 0 && <p className="empty-text">No products match these filters.</p>}
-
-          <div className="pagination">
-            <button disabled={pageNumber === 1} onClick={() => setCurrentPage(pageNumber - 1)}>
-              Prev
-            </button>
-            {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((page) => (
-              <button key={page} className={page === pageNumber ? "active" : ""} onClick={() => setCurrentPage(page)}>
-                {page}
-              </button>
-            ))}
-            <button disabled={pageNumber === totalPages} onClick={() => setCurrentPage(pageNumber + 1)}>
-              Next
-            </button>
-          </div>
+            {current < pages && <Link to={shopUrl({ ...filters, page: current + 1 })} aria-label="Next page">→</Link>}
+          </nav>}
         </div>
       </div>
+      {selected.length > 0 && count > 0 && <div className="comparison-bar">
+        <span>{selected.map((p) => p.name).join("  /  ")}</span>
+        <button className="text-btn" onClick={() => dispatch({ type: "clearHistory", list: "compare" })}>Clear</button>
+        <Link to="/compare">Compare ({selected.length}/3) <Icon name="arrow" /></Link>
+      </div>}
     </section>
   );
 }
-
-export default Shop;

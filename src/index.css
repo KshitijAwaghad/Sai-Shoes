@@ -104,12 +104,6 @@ img {
   border-bottom: 1px solid var(--text);
 }
 
-.product-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px;
-}
-
 .product-card {
   position: relative;
   border: 1px solid var(--line);
@@ -196,92 +190,6 @@ img {
 .wish-btn.active {
   background: var(--text);
   color: var(--bg);
-}
-
-.shop-layout {
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: 24px;
-}
-
-.filters {
-  border: 1px solid var(--line);
-  padding: 18px;
-  height: fit-content;
-  position: sticky;
-  top: 92px;
-  background: var(--surface);
-}
-
-.filter-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.filters label {
-  display: block;
-  margin: 16px 0 8px;
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.filters select,
-.filters input[type="range"] {
-  width: 100%;
-}
-
-.filters select {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  padding: 10px;
-}
-
-.shop-toolbar {
-  flex-wrap: wrap;
-  gap: 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.shop-toolbar h2 {
-  margin: 0;
-}
-
-.shop-toolbar select {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  padding: 9px 10px;
-}
-
-.pagination {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 26px;
-}
-
-.pagination button {
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-  width: 38px;
-  height: 38px;
-  cursor: pointer;
-}
-
-.pagination button.active {
-  background: var(--text);
-  color: var(--bg);
-}
-
-.pagination button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .details-layout {
@@ -491,17 +399,11 @@ img {
 }
 
 @media (max-width: 1024px) {
-  .product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .details-layout,
-  .cart-layout,
-  .shop-layout {
+  .cart-layout {
     grid-template-columns: 1fr;
   }
 
-  .filters,
   .summary-card {
     position: static;
   }
@@ -512,10 +414,6 @@ img {
 }
 
 @media (max-width: 900px) {
-  .product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .stats-grid {
     grid-template-columns: 1fr;
   }
@@ -526,10 +424,6 @@ img {
 }
 
 @media (max-width: 520px) {
-  .product-grid {
-    grid-template-columns: 1fr;
-  }
-
   .section {
     padding: 52px 0;
   }

@@ -1,4 +1,6 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useStore } from "../context/StoreContext";
+import { Restock } from "../components/Restock";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { available, findVariant } from "../store/catalogue";
@@ -26,6 +28,13 @@ export default function ProductDetails({ products }) {
 }
 
 function Details({ product, line }) {
+  const { persona, dispatch } = useStore();
+  const recorded = useRef(null);
+  useEffect(() => {
+    if (recorded.current === persona.id) return;
+    recorded.current = persona.id;
+    dispatch({ type: "view", id: product.id });
+  }, [persona.id, product.id, dispatch]);
   const { addToCart, toggleWishlist, isWishlisted } = useCart();
   const navigate = useNavigate();
   const [size, setSize] = useState(null);
@@ -100,6 +109,7 @@ function Details({ product, line }) {
             {liked ? "Saved" : "Save pair"}
           </button>
         </div>
+        <Restock product={product} color={color} />
         <Link className="text-link cart-link" to="/cart">View cart</Link>
       </div>
       {product.rating != null && <details className="sample-reviews">

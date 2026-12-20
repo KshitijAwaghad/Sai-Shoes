@@ -98,13 +98,13 @@ export default function Home({ products }) {
             </p>
             <h1 aria-label="India on foot."><span>India</span> <span>on foot<span className="stop">.</span></span></h1>
             <div className="shop-actions">
-              <Link className="shop-action" to={url}>{cta} <Icon name="arrow" /></Link>
+              <Link className="shop-action" data-return="shop-chapter" to={url}>{cta} <Icon name="arrow" /></Link>
               <Link className="all-mobile" to="/shop">Shop all</Link>
             </div>
           </div>
         </div>
         {featured && (
-          <Link className="featured-link" to={"/product/" + featured.id}>
+          <Link className="featured-link" data-return="featured" to={"/product/" + featured.id}>
             <span>{featured.name}</span>
             <span>{money(unitPrice(featured))} <Icon name="arrow" /></span>
           </Link>
