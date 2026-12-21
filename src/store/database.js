@@ -3,6 +3,11 @@ import { applyAction, createState, personas } from "./state.js";
 const databaseName = "india-on-foot";
 const table = "store";
 
+const hasKey = (line) => typeof line?.key === "string";
+const validOptions = (options) => options === undefined ||
+  (typeof options?.pin === "string" && typeof options.code === "string" &&
+    ["standard", "express"].includes(options.method));
+
 function validate(state) {
   const valid = state?.version === 1 && state.migrationVersion === 1 &&
     Number.isSafeInteger(state.revision) && Number.isSafeInteger(state.nextLine) &&
@@ -12,8 +17,14 @@ function validate(state) {
       Array.isArray(p.variants) && p.variants.every((v) => Array.isArray(v?.images))) &&
     personas.every(({ id }) => {
       const profile = state.profiles?.[id];
-      return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) &&
-        profile.bag.every((line) => typeof line?.key === "string");
+      return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) && profile.bag.every(hasKey) &&
+        Array.isArray(profile.addresses) && Array.isArray(profile.orders) &&
+        (profile.attempts === undefined || (Array.isArray(profile.attempts) && profile.attempts.every((a) =>
+          typeof a?.id === "string" && (a.status !== "pending" || Array.isArray(a.review?.items))))) &&
+        (profile.later === undefined || (Array.isArray(profile.later) && profile.later.every(hasKey))) &&
+        (profile.buyNow === undefined || hasKey(profile.buyNow)) &&
+        (profile.removed === undefined || hasKey(profile.removed)) &&
+        validOptions(profile.bagOptions) && validOptions(profile.directOptions);
     });
   if (!valid) throw new Error("Unsupported or damaged demo store.");
 }
@@ -102,12 +113,12 @@ export async function openStore(env = globalThis) {
         next.revision++;
         return next;
       }
-      if (!db) {
-        publish(update(structuredClone(state)));
-        return;
+      const committed = db ? await transact(db, update) : update(structuredClone(state));
+      publish(committed);
+      channel?.postMessage(committed.revision);
+      if (action.type === "checkout" || action.type === "resolveCheckout") {
+        return committed.profiles[actor].attempts.find((attempt) => attempt.id === action.attemptId);
       }
-      publish(await transact(db, update));
-      channel?.postMessage(state.revision);
     },
   };
 }

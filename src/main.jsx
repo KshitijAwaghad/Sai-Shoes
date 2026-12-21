@@ -12,6 +12,8 @@ import "react-toastify/dist/ReactToastify.css";
 import "./index.css";
 import "./campaign.css";
 import "./discovery.css";
+import "./purchase.css";
+import "./checkout.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
