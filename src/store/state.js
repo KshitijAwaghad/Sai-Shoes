@@ -1,5 +1,6 @@
 import { available, buildProduct, catalogue, findVariant } from "./catalogue.js";
 import { changeBag, validQuantity } from "./bag.js";
+import { changeAddressBook, checkout } from "./checkout.js";
 import { coupons, unitPrice } from "./pricing.js";
 export { resolveLine } from "./bag.js";
 
@@ -11,7 +12,7 @@ export const personas = [
 ];
 
 const newProfile = () => ({
-  bag: [], wishlist: [], recent: [], searches: [], compare: [], alerts: [], addresses: [], orders: [],
+  bag: [], wishlist: [], recent: [], searches: [], compare: [], alerts: [], addresses: [], orders: [], attempts: [],
 });
 const validId = (id) => Number.isSafeInteger(id) && id > 0;
 
@@ -121,6 +122,13 @@ export function applyAction(state, actor, action) {
       variant.stock = action.stock;
       break;
     }
+    case "address":
+      changeAddressBook(profile, action.pin);
+      break;
+    case "checkout":
+    case "resolveCheckout":
+      checkout(state, actor, action, Date.now());
+      break;
     case "delivery":
     case "buyNow":
     case "undo":
@@ -157,7 +165,8 @@ export function applyAction(state, actor, action) {
     }
     case "reset": {
       const fresh = createState();
-      return { ...fresh, theme: state.theme, revision: state.revision, resetAt: Date.now(), nextLine: state.nextLine };
+      return { ...fresh, theme: state.theme, revision: state.revision, resetAt: Date.now(),
+        nextLine: state.nextLine, nextOrder: state.nextOrder };
     }
     default:
       throw new Error("Unsupported store action.");

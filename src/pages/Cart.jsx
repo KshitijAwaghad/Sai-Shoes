@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 import { useStore } from "../context/StoreContext";
+import Totals from "../components/Totals";
+import { pendingAttempt } from "../store/checkout";
 import Delivery from "../components/Delivery";
 import ShopDialog from "../components/ShopDialog";
 import ProductImage from "../components/ProductImage";
@@ -85,22 +87,6 @@ function Coupon({ direct, summary, code }) {
   );
 }
 
-function Totals({ estimate: { summary, options, deliverable } }) {
-  return (
-    <div className="totals" aria-live="polite" aria-atomic="true">
-      <div className="summary-row"><span>Subtotal</span><span>{money(summary.subtotal)}</span></div>
-      {summary.discount > 0 && <div className="summary-row">
-        <span>{options.code}</span><span>−{money(summary.discount)}</span>
-      </div>}
-      <div className="summary-row">
-        <span>{options.method === "standard" ? "Standard" : "Express"} delivery</span>
-        <span>{!deliverable ? "Unavailable" : !summary.subtotal ? "—" : summary.delivery ? money(summary.delivery) : "Free"}</span>
-      </div>
-      <div className="summary-row total"><span>Total</span><span>{deliverable ? money(summary.total) : "—"}</span></div>
-    </div>
-  );
-}
-
 function Bag({ direct }) {
   const { products, profile, offers, dispatch } = useStore();
   const { removeFromCart } = useCart();
@@ -110,6 +96,8 @@ function Bag({ direct }) {
   useLayoutEffect(() => { heading.current.focus({ preventScroll: true }); }, []);
   const order = estimate(products, profile, offers, direct);
   const { items, summary, options, destination, canReview } = order;
+  const pending = pendingAttempt(profile, direct);
+  const checkoutPath = direct ? "/checkout?mode=now" : "/checkout";
   const later = direct ? [] : profile.later ?? [];
   const removed = profile.removed?.key === removedKey && resolveLine(products, profile.removed);
   async function remove(item) {
@@ -122,10 +110,16 @@ function Bag({ direct }) {
         <div className="bag-lines">
           <h1 tabIndex={-1} ref={heading}>{direct ? "Buy now" : "Your bag"}</h1>
           {direct && <p>This selection is separate from your bag.</p>}
+          {!direct && pendingAttempt(profile, true) && <p className="repair">
+            <Link className="text-link" to="/checkout?mode=now">Resume pending Buy now payment</Link>
+          </p>}
           {removed && !removed.issue && <div className="undo" role="status">
             <span>{removed.name} removed</span>
             <button className="text-btn text-link" onClick={() => dispatch({ type: "undo", key: removed.key })}>Undo</button>
           </div>}
+          {pending && <p className="repair">A demo payment is pending.{" "}
+            <Link className="text-link" to={checkoutPath}>Resume checkout</Link>
+          </p>}
           {!items.length && <p>{direct ? "Choose a pair to buy now." : "Your bag is empty."}</p>}
           {items.map((item) => <Pair key={item.key} item={item} direct={direct} onRemove={remove} />)}
           <Link to={direct ? "/cart" : "/shop"} className="text-link cart-link">
@@ -138,9 +132,12 @@ function Bag({ direct }) {
           <Delivery direct={direct} methods />
           <Coupon key={options.code + "/" + summary.subtotal} direct={direct} summary={summary} code={options.code} />
           <Totals estimate={order} />
-          <button className="bag-action" disabled={!canReview} aria-haspopup="dialog" onClick={() => setReview(true)}>
-            Review selection <span aria-hidden="true">→</span>
+          <button className="text-btn text-link review-link" disabled={!canReview} aria-haspopup="dialog" onClick={() => setReview(true)}>
+            Review selection
           </button>
+          {canReview || pending ?
+            <Link className="bag-action" to={checkoutPath}>{pending ? "Resume payment" : "Checkout"} <span aria-hidden="true">→</span></Link>
+            : <button className="bag-action" disabled>Checkout</button>}
           <p className="tiny muted">Demo only. No money moves. Nothing ships.</p>
         </aside>}
         {later.length > 0 && <section className="later">

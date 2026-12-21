@@ -18,6 +18,9 @@ function validate(state) {
     personas.every(({ id }) => {
       const profile = state.profiles?.[id];
       return Array.isArray(profile?.wishlist) && Array.isArray(profile.bag) && profile.bag.every(hasKey) &&
+        Array.isArray(profile.addresses) && Array.isArray(profile.orders) &&
+        (profile.attempts === undefined || (Array.isArray(profile.attempts) && profile.attempts.every((a) =>
+          typeof a?.id === "string" && (a.status !== "pending" || Array.isArray(a.review?.items))))) &&
         (profile.later === undefined || (Array.isArray(profile.later) && profile.later.every(hasKey))) &&
         (profile.buyNow === undefined || hasKey(profile.buyNow)) &&
         (profile.removed === undefined || hasKey(profile.removed)) &&
@@ -110,12 +113,12 @@ export async function openStore(env = globalThis) {
         next.revision++;
         return next;
       }
-      if (!db) {
-        publish(update(structuredClone(state)));
-        return;
+      const committed = db ? await transact(db, update) : update(structuredClone(state));
+      publish(committed);
+      channel?.postMessage(committed.revision);
+      if (action.type === "checkout" || action.type === "resolveCheckout") {
+        return committed.profiles[actor].attempts.find((attempt) => attempt.id === action.attemptId);
       }
-      publish(await transact(db, update));
-      channel?.postMessage(state.revision);
     },
   };
 }

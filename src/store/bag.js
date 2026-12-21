@@ -2,11 +2,11 @@ import { available, findVariant } from "./catalogue.js";
 import { quote, unitPrice } from "./pricing.js";
 
 export const destinations = [
-  { pin: "411001", city: "Pune", express: true },
+  { pin: "411001", city: "Pune", express: true, cod: true },
   { pin: "600001", city: "Chennai", express: true },
-  { pin: "110001", city: "Delhi", express: true },
+  { pin: "110001", city: "Delhi", express: true, cod: true },
   { pin: "793001", city: "Shillong", express: false },
-  { pin: "400001", city: "Mumbai", express: true },
+  { pin: "400001", city: "Mumbai", express: true, cod: true },
   { pin: "unavailable", city: "Unavailable test destination", unavailable: true },
 ];
 

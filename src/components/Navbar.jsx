@@ -18,7 +18,8 @@ export default function Navbar() {
   const categories = primary.filter(([, category]) => products.some((p) => p.category === category));
 
   useEffect(() => {
-    dialog.current.close();
+    dialog.current?.close();
+    setPanel(null);
   }, [location]);
 
   useEffect(() => {
@@ -27,6 +28,22 @@ export default function Navbar() {
       dialog.current.querySelector("input, nav a")?.focus();
     }
   }, [panel]);
+
+  if (location.pathname === "/checkout") {
+    const direct = new URLSearchParams(location.search).get("mode") === "now";
+    return (
+      <header className="masthead checkout-mast">
+        <a className="skip-link" href="#main">Skip to content</a>
+        <Link className="nav-icon" aria-label="Back to selection" to={direct ? "/cart?mode=now" : "/cart"}>
+          <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M22 12H2m8-8-8 8 8 8" fill="none" stroke="currentColor" strokeWidth="2" />
+          </svg>
+        </Link>
+        <Link to="/" aria-label="Sai Shoes home" className="home-link"><Wordmark /></Link>
+        <span className="demo-mark">Demo<span> store</span></span>
+      </header>
+    );
+  }
 
   return (
     <header className="masthead">
