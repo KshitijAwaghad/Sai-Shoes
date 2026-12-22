@@ -8,6 +8,7 @@ import Delivery from "../components/Delivery";
 import { Icon } from "../components/Brand";
 import { VariantPicker, useSelection } from "../components/VariantPicker";
 import Price from "../components/Price";
+import { isSamplePhoto } from "../store/catalogue";
 
 export default function ProductDetails({ products }) {
   const { id } = useParams();
@@ -59,6 +60,7 @@ function Details({ product, line }) {
           <h1 ref={title} tabIndex={-1}>{product.name}</h1>
           <Price product={product} />
         </div>
+        {isSamplePhoto(product, selection.preview?.images[0]) && <p className="tiny muted">Illustrative demo photography</p>}
         {line && <p role="status">Review this cart item. Choose a size and confirm the current price.</p>}
         <VariantPicker product={product} selection={selection} line={line}>
           <Delivery />

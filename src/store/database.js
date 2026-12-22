@@ -1,4 +1,5 @@
 import { applyAction, createState, personas } from "./state.js";
+import { withSamplePhotos } from "./catalogue.js";
 
 const databaseName = "india-on-foot";
 const table = "store";
@@ -54,8 +55,13 @@ function transact(db, update, initialize = false) {
     let failure;
     request.onsuccess = () => {
       try {
-        const saved = request.result;
-        if (saved !== undefined) validate(saved);
+        let saved = request.result;
+        if (saved !== undefined) {
+          validate(saved);
+          // Upgrade the catalogue view of existing browsers without resetting
+          // their database, overwriting staff media or changing receipts.
+          saved = { ...saved, products: saved.products.map(withSamplePhotos) };
+        }
         if (update && (!initialize || saved === undefined)) {
           next = update(saved);
           store.put(next, "current");

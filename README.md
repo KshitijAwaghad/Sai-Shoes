@@ -54,4 +54,4 @@ The browser suite exercises offline checkout, duplicate attempts, two-tab invent
 
 ## Demo limits
 
-The store uses preset addresses, local notifications and simulated payment and delivery outcomes. Staff and shopper roles are selectable demo personas. The four campaign shoes have illustrative photography and size guides. Older products with unverified photography use labelled sketches. In-app actions work offline once the app has loaded. A cold offline launch and images the browser has yet to load depend on network access. Clearing browser storage removes local demo history.
+The store uses preset addresses, local notifications and simulated payment and delivery outcomes. Staff and shopper roles are selectable demo personas. The four campaign shoes have illustrative photography and size guides. The original catalogue uses unbranded generated studio photos for its sample colourways. Staff can assign separate local photos to edited products and colours. In-app actions work offline once the app has loaded. A cold offline launch and images the browser has yet to load depend on network access. Clearing browser storage removes local demo history.
