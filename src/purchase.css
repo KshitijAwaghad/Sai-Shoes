@@ -268,6 +268,7 @@ body:has(.shop-dialog[open]) { overflow: hidden; }
   .gallery-strip span, .pair-kicker { display: none; }
   .pair-title h1 { font-size: clamp(2.125rem, 10.5vw, 3.5rem); }
   .purchase-actions { gap: 8px; }
+  .details-content .purchase-actions { grid-template-columns: minmax(0, 2.15fr) minmax(0, 1fr); }
   .details-content .purchase-actions {
     padding: 10px 0 max(10px, env(safe-area-inset-bottom));
     margin-top: 6px;

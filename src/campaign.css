@@ -403,7 +403,7 @@ body:has(.nav-panel[open]) {
   gap: 3vw;
   min-width: 19vw;
   max-width: 46vw;
-  margin: 0 var(--gutter) 2.35vw 0;
+  margin: 0 var(--gutter) 3.7vw 0;
   font-size: clamp(1rem, 1.55vw, 1.8rem);
   font-weight: 600;
   letter-spacing: -.035em;
