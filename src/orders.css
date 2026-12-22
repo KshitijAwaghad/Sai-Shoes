@@ -72,6 +72,7 @@
 @media (max-width: 740px) {
   .order-layout { grid-template-columns: minmax(0,1fr); gap: 24px; }
   .tracking-items .order-item { grid-template-columns: 25% minmax(0,1fr); }
+  .order-route canvas { aspect-ratio: 2.65; }
   .order-tracking h2 { font-size: 2.15rem; }
   .order-receipt .order-item strong { grid-column: 2; }
 }
