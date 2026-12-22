@@ -23,10 +23,38 @@ export function findVariant(product, size, color) {
 export const localImage = (path) => typeof path === "string" &&
   /^\/products\/[a-z0-9_-]+\.(webp|avif|png|jpe?g)$/i.test(path);
 
+const legacyModels = new Map(initialProducts.map((product) => [product.id, product]));
+
+function samplePhoto(product, color) {
+  const original = legacyModels.get(product.id);
+  if (original?.image !== product.image || original?.brand !== product.brand ||
+      original?.category !== product.category || !original?.colors.includes(color)) return undefined;
+  return "/products/catalogue-" + product.id + "-" + color.toLowerCase() + ".webp";
+}
+
+export function isSamplePhoto(product, src) {
+  return Boolean(src && product.colors.some((color) => samplePhoto(product, color) === src));
+}
+
+// The starter records keep their IDs and original metadata. Apply a default
+// only where a variant lacks a photo and staff has left its colour unassigned.
+export function withSamplePhotos(product) {
+  let changed = false;
+  const usedPhotos = new Map(product.variants.flatMap((variant) => variant.images.map((src) => [src, variant.color])));
+  const variants = product.variants.map((variant) => {
+    const photo = samplePhoto(product, variant.color);
+    if (!photo || (usedPhotos.has(photo) && usedPhotos.get(photo) !== variant.color) || variant.images.length ||
+        product.colorImages?.some((entry) => entry.color === variant.color)) return variant;
+    changed = true;
+    return { ...variant, images: [photo] };
+  });
+  return changed ? { ...product, variants } : product;
+}
+
 export function photoAlt(product, src) {
   const color = product.variants?.find((variant) => variant.images.includes(src))?.color;
   const custom = product.colorImages?.some((entry) => entry.color === color && entry.src === src);
-  return custom ? product.name + " · " + color : product.alt;
+  return custom || (color && samplePhoto(product, color) === src) ? product.name + " · " + color : product.alt;
 }
 
 const text = (value) => typeof value === "string" ? value.trim() : "";
@@ -57,6 +85,9 @@ export function buildProduct(fields, previous, colorImages) {
     if (!colors.includes(color) || assigned.has(color) || typeof src !== "string" || (src && !localImage(src))) {
       throw new Error("Use one local product image path per colour.");
     }
+    if (src && colors.some((other) => other !== color && samplePhoto({ id, image, brand, category }, other) === src)) {
+      throw new Error("That catalogue photo belongs to a different colour.");
+    }
     if (src && model && color !== model.color && src.startsWith("/products/" + model.id + ".")) {
       throw new Error("The original studio photo belongs to " + model.color + ".");
     }
@@ -77,9 +108,9 @@ export function buildProduct(fields, previous, colorImages) {
       images: imagesByColor.get(color),
     };
   }));
-  return { id, name, brand, price, discount, category, sizes, colors, rating, image, gallery, variants,
+  return withSamplePhotos({ id, name, brand, price, discount, category, sizes, colors, rating, image, gallery, variants,
     sizeSystem: model ? "UK" : "", alt: model?.alt || name,
-    colorImages: assignments };
+    colorImages: assignments });
 }
 
 export function catalogue(saved, warnings) {

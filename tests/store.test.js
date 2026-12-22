@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { IDBFactory } from "fake-indexeddb";
 import { initialProducts } from "../src/data/products.js";
-import { available, findVariant } from "../src/store/catalogue.js";
+import { available, findVariant, withSamplePhotos } from "../src/store/catalogue.js";
 import { openStore } from "../src/store/database.js";
 import { createState, resolveLine } from "../src/store/state.js";
 
@@ -34,8 +34,66 @@ test("fresh catalogue retains 20 IDs, four distinct local models and unique SKUs
     assert.ok(existsSync("public" + product.image));
     assert.ok(product.variants.every((v) => v.images[0] === product.image));
   }
-  assert.ok(products.slice(4).every((p) => p.variants.every((v) => v.images.length === 0)));
+  const photos = new Set();
+  for (const product of products.slice(4)) {
+    for (const color of product.colors) {
+      const path = "/products/catalogue-" + product.id + "-" + color.toLowerCase() + ".webp";
+      assert.ok(existsSync("public" + path), path);
+      assert.ok(product.variants.filter((v) => v.color === color).every((v) => v.images[0] === path));
+      photos.add(path);
+    }
+  }
+  assert.equal(photos.size, 39);
   assert.deepEqual(Object.keys(profiles), ["guest", "mira", "kabir", "staff"]);
+});
+
+test("sample photos fill empty stock records while preserving staff assignments and explicit blanks", () => {
+  const product = createState().products.find((entry) => entry.id === 1);
+  const old = {
+    ...product,
+    colorImages: [{ color: "White", src: "" }],
+    variants: product.variants.map((variant) => ({ ...variant, stock: 2, held: 1, images: [] })),
+  };
+  const refreshed = withSamplePhotos(old);
+  for (const variant of refreshed.variants) {
+    assert.equal(variant.stock, 2);
+    assert.equal(variant.held, 1);
+    assert.deepEqual(variant.images, variant.color === "Black" ? ["/products/catalogue-1-black.webp"] : []);
+  }
+  assert.ok(old.variants.every((variant) => variant.images.length === 0));
+  assert.equal(withSamplePhotos({ ...old, brand: "Edited brand" }).variants[0].images.length, 0);
+  assert.equal(withSamplePhotos(refreshed), refreshed);
+});
+
+test("an existing IndexedDB store gets catalogue photos without clearing shop data", async () => {
+  const env = environment();
+  const store = await openStore(env);
+  await store.dispatch("guest", add);
+  await store.dispatch("mira", { type: "wishlist", id: 1 });
+  const saved = structuredClone(store.snapshot());
+  const product = saved.products.find((entry) => entry.id === 1);
+  product.variants.forEach((variant) => { variant.images = []; });
+  product.variants[0].stock = 3;
+  const db = await new Promise((resolve, reject) => {
+    const request = env.indexedDB.open("india-on-foot");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("store", "readwrite");
+    transaction.objectStore("store").put(saved, "current");
+    transaction.oncomplete = resolve;
+    transaction.onabort = () => reject(transaction.error);
+  });
+  db.close();
+  const refreshed = await openStore(env);
+  assert.deepEqual(refreshed.snapshot().profiles, saved.profiles);
+  const variant = refreshed.snapshot().products.find((entry) => entry.id === 1).variants[0];
+  assert.equal(variant.stock, 3);
+  assert.equal(variant.images[0], "/products/catalogue-1-black.webp");
+  await refreshed.dispatch("guest", { type: "view", id: 1 });
+  assert.deepEqual(refreshed.snapshot().profiles.guest.bag, saved.profiles.guest.bag);
+  assert.equal(refreshed.snapshot().products.find((entry) => entry.id === 1).variants[0].images[0], variant.images[0]);
 });
 
 test("held units and inactive sizes are unavailable", () => {
