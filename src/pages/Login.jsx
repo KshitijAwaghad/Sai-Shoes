@@ -14,7 +14,7 @@ export default function Login({ staff = false }) {
   }
 
   async function reset() {
-    if (!window.confirm("Reset the demo catalogue, all profile bags, saved pairs and sample history in this browser? Original Sai Shoes data and theme are kept.")) return;
+    if (!window.confirm("Reset the demo catalogue, all profile bags, saved pairs, sample orders and support history in this browser? Original Sai Shoes data and theme are kept.")) return;
     if (await dispatch({ type: "reset" }, "Demo reset")) enter(personas[0]);
   }
 
@@ -43,6 +43,7 @@ export default function Login({ staff = false }) {
           </button>
         ))}
         <div className="profile-tools">
+          {!staff && <Link className="text-link" to="/orders">My orders</Link>}
           <Link className="text-link" to={staff ? "/login" : "/admin/login"}>
             {staff ? "Shopper profiles" : "Try staff view"}
           </Link>

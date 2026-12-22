@@ -62,7 +62,8 @@ function ConnectedStore({ store, children }) {
 
   return (
     <StoreContext.Provider value={{ products: state.products, theme: state.theme, offers: state.coupons,
-      persona, profile, alerts, readyCount: readyAlerts.length, switchProfile, dispatch, temporary: store.temporary }}>
+      persona, profile, alerts, readyCount: readyAlerts.length, switchProfile, dispatch, temporary: store.temporary,
+      demoTime: state.demoTime }}>
       {store.temporary && <div role="status" className="store-notice">Temporary demo · Changes will be lost on reload.</div>}
       {state.warnings.length > 0 && (
         <div className="store-notice" role="status">{state.warnings.join(" ")} Original data is untouched.</div>

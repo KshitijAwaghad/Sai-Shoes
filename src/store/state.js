@@ -1,6 +1,7 @@
 import { available, buildProduct, catalogue, findVariant } from "./catalogue.js";
 import { changeBag, validQuantity } from "./bag.js";
 import { changeAddressBook, checkout } from "./checkout.js";
+import { clock, orderAction } from "./orders.js";
 import { coupons, unitPrice } from "./pricing.js";
 export { resolveLine } from "./bag.js";
 
@@ -127,7 +128,18 @@ export function applyAction(state, actor, action) {
       break;
     case "checkout":
     case "resolveCheckout":
-      checkout(state, actor, action, Date.now());
+      checkout(state, actor, action, clock(state, Date.now()));
+      break;
+    case "advanceDemoDay":
+    case "readOrderNotifications":
+    case "advanceDelivery":
+    case "cancelOrder":
+    case "buyAgain":
+    case "orderSupport":
+    case "requestAftercare":
+    case "stepAftercare":
+    case "fitReview":
+      orderAction(state, profile, action, Date.now());
       break;
     case "delivery":
     case "buyNow":
@@ -148,6 +160,7 @@ export function applyAction(state, actor, action) {
       if (action.id != null && !previous) throw new Error("This product has been removed.");
       if (action.type === "deleteProduct") {
         if (!previous) throw new Error("Choose a product.");
+        if (previous.variants.some((variant) => variant.held)) throw new Error("Finish held exchanges before removing this product.");
         state.products.splice(index, 1);
         for (const owner of Object.values(state.profiles)) {
           owner.compare = (owner.compare ?? []).filter((id) => id !== action.id);
@@ -159,6 +172,9 @@ export function applyAction(state, actor, action) {
       const fields = action.fields;
       const gallery = previous && previous.image === fields.image ? previous.gallery : [];
       const next = buildProduct({ ...fields, id, gallery }, previous);
+      if (previous?.variants.some((variant) => variant.held && !next.variants.some((v) => v.sku === variant.sku))) {
+        throw new Error("Finish held exchanges before removing their sizes or colours.");
+      }
       if (previous) state.products[index] = next;
       else state.products.unshift(next);
       break;

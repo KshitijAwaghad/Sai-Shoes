@@ -24,6 +24,7 @@ export default function Footer() {
         <Link to="/compare">Compare pairs</Link>
         <Link to="/finder">Shoe finder</Link>
         <Link to="/cart">Bag</Link>
+        <Link to="/orders">My orders</Link>
         <Link to="/login">Account · {persona.name}</Link>
       </div>
       <div>

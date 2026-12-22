@@ -29,12 +29,14 @@ export default function Navbar() {
     }
   }, [panel]);
 
-  if (location.pathname === "/checkout") {
+  const tracking = location.pathname.startsWith("/orders/");
+  if (location.pathname === "/checkout" || tracking) {
     const direct = new URLSearchParams(location.search).get("mode") === "now";
+    const back = tracking ? "/orders" : direct ? "/cart?mode=now" : "/cart";
     return (
       <header className="masthead checkout-mast">
         <a className="skip-link" href="#main">Skip to content</a>
-        <Link className="nav-icon" aria-label="Back to selection" to={direct ? "/cart?mode=now" : "/cart"}>
+        <Link className="nav-icon" aria-label={tracking ? "Back to my orders" : "Back to selection"} to={back}>
           <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M22 12H2m8-8-8 8 8 8" fill="none" stroke="currentColor" strokeWidth="2" />
           </svg>
@@ -88,6 +90,7 @@ export default function Navbar() {
               <Link to="/compare">Compare ({profile.compare.length})</Link>
               <Link to="/wishlist">Saved pairs ({profile.wishlist.length})</Link>
               <Link to="/wishlist?view=alerts">Restock alerts{readyCount > 0 && " (" + readyCount + " ready)"}</Link>
+              <Link to="/orders">My orders</Link>
               <Link to="/login">Account · {persona.name}</Link>
               <Link to={persona.role === "admin" ? "/admin/dashboard" : "/admin/login"}>Staff view</Link>
               <button className="text-btn" onClick={() => dispatch({ type: "theme" })}>
