@@ -5,6 +5,7 @@ import CityTabs from "../components/CityTabs";
 import useChapterSwitch from "./useChapterSwitch";
 import ProductCard from "../components/ProductCard";
 import { resolveChapters } from "../data/chapters";
+import { useStore } from "../context/StoreContext";
 import { available } from "../store/catalogue";
 import { money, unitPrice } from "../store/pricing";
 
@@ -57,7 +58,8 @@ function PairShelf({ chapter, products }) {
 }
 
 export default function Home({ products }) {
-  const chapters = useMemo(() => resolveChapters(products), [products]);
+  const { chapterPicks } = useStore();
+  const chapters = useMemo(() => resolveChapters(products, chapterPicks), [products, chapterPicks]);
   const scene = useChapterSwitch(chapters);
   const { active, previous, pending, notice } = scene;
   if (!active) {

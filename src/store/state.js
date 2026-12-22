@@ -2,6 +2,7 @@ import { available, buildProduct, catalogue, findVariant } from "./catalogue.js"
 import { changeBag, validQuantity } from "./bag.js";
 import { changeAddressBook, checkout } from "./checkout.js";
 import { clock, orderAction } from "./orders.js";
+import { changeStaff } from "./staff.js";
 import { coupons, unitPrice } from "./pricing.js";
 export { resolveLine } from "./bag.js";
 
@@ -141,6 +142,11 @@ export function applyAction(state, actor, action) {
     case "fitReview":
       orderAction(state, profile, action, Date.now());
       break;
+    case "staffOrder":
+    case "featureChapter":
+    case "editCoupon":
+      changeStaff(state, actor, action, Date.now());
+      break;
     case "delivery":
     case "buyNow":
     case "undo":
@@ -171,7 +177,7 @@ export function applyAction(state, actor, action) {
       const id = previous?.id ?? Math.max(Date.now(), ...state.products.map((p) => Number(p.id) + 1 || 0));
       const fields = action.fields;
       const gallery = previous && previous.image === fields.image ? previous.gallery : [];
-      const next = buildProduct({ ...fields, id, gallery }, previous);
+      const next = buildProduct({ ...fields, id, gallery }, previous, fields.colorImages);
       if (previous?.variants.some((variant) => variant.held && !next.variants.some((v) => v.sku === variant.sku))) {
         throw new Error("Finish held exchanges before removing their sizes or colours.");
       }

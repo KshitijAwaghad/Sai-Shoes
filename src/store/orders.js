@@ -189,6 +189,13 @@ export function orderAction(state, profile, action, now) {
       tickets.push(ticket);
       return event(profile, order, "Support ticket opened · " + ticket.topic, at);
     }
+    case "resolveTicket": {
+      const ticket = order.tickets?.find((entry) => entry.id === action.ticketId);
+      if (ticket?.status !== "open") throw new Error("This ticket is already closed or unavailable.");
+      ticket.status = "resolved";
+      ticket.resolvedAt = at;
+      return event(profile, order, "Support ticket resolved · " + ticket.topic, at);
+    }
     default:
       break;
   }

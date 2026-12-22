@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { localImage } from "../store/catalogue";
+import { localImage, photoAlt } from "../store/catalogue";
 
 export default function ProductImage({ product, src, className, eager = false }) {
   const [failed, setFailed] = useState("");
@@ -11,6 +11,6 @@ export default function ProductImage({ product, src, className, eager = false })
       </div>
     );
   }
-  return <img className={className} src={src} width="1000" height="1000" alt={product.alt}
+  return <img className={className} src={src} width="1000" height="1000" alt={photoAlt(product, src)}
     loading={eager ? "eager" : "lazy"} onError={() => setFailed(src)} />;
 }

@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { chapters } from "../data/chapters";
-import { localImage } from "../store/catalogue";
+import { localImage, photoAlt } from "../store/catalogue";
 import { Icon } from "./Brand";
 import PhotoPlaceholder from "./PhotoPlaceholder";
 import ShopDialog from "./ShopDialog";
 
 function viewsFor(product, variant) {
   const views = (variant?.images ?? []).filter(localImage).map((src, i) => ({
-    src, label: i ? "View " + (i + 1) : "Side", alt: product.alt,
+    src, label: i ? "View " + (i + 1) : "Side", alt: photoAlt(product, src),
   }));
   // Derive the extra views at read time so existing local catalogues get them too.
   const chapter = chapters.find((c) => c.productId === product.id && c.color === variant?.color);

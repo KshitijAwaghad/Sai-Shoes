@@ -1,0 +1,78 @@
+.staff-page {
+  font: 400 1rem/1.45 var(--interface);
+  background: var(--sheet);
+}
+.staff-page :is(h1,h2,h3,p,dl,dd,ul) { margin: 0; }
+.staff-page h2 { font-size: 1.625rem; letter-spacing: -.055em; }
+.staff-page h3 { font-size: 1.06rem; }
+.staff-page small { color: var(--muted); font-weight: 500; }
+.staff-banner {
+  background: #252922;
+  color: #fbf5e9;
+  padding: clamp(28px, 5vw, 66px) max(var(--gutter), calc((100vw - 1260px) / 2));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: end;
+  gap: 10px 24px;
+  border-bottom: 4px solid var(--orange);
+}
+.staff-banner h1 { font-size: clamp(2.25rem, 6vw, 5rem); letter-spacing: -.07em; line-height: 1; margin: 8px 0 14px; }
+.staff-banner .checkout-link:focus-visible { outline-color: #fbf5e9; }
+.staff-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding-inline: max(var(--gutter), calc((100vw - 1260px) / 2));
+  border-bottom: 1px solid var(--rule);
+}
+.staff-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 650; }
+.staff-nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.staff-inner { width: min(1260px, calc(100% - 2 * var(--gutter))); margin: auto; padding-block: 26px 60px; display: grid; gap: 26px; }
+.staff-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.staff-metrics > div { border: 1px solid var(--rule); padding: 15px; }
+.staff-metrics dt { font-size: .875rem; }
+.staff-metrics dd { font-size: clamp(1.375rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.staff-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.staff-metrics + .staff-grid { margin-top: 16px; }
+.staff-panel { border: 1px solid var(--rule); padding: clamp(14px, 2.4vw, 26px); min-width: 0; }
+.staff-panel > p { margin-block: 7px; }
+.staff-panel h2 small { font-size: .8rem; margin-left: 5px; letter-spacing: 0; }
+.staff-page :is(.staff-bars,.staff-stock) { padding: 0; margin-top: 10px; list-style: none; }
+.staff-stock { max-height: 200px; overflow-y: auto; }
+.staff-bars li, .staff-stock li, .staff-row, .staff-ticket {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.staff-bars li, .staff-stock li, .staff-ticket { padding-block: 7px; border-bottom: 1px solid var(--rule); }
+.staff-stock li small, .staff-order summary small { display: block; }
+.staff-bars meter { flex: 1; max-width: 65%; }
+.staff-bars meter::-webkit-meter-optimum-value { background: var(--orange); }
+.staff-fields { display: grid; gap: 10px; padding-block: 14px; border-bottom: 1px solid var(--rule); }
+.staff-fields label, .staff-media-row label { display: grid; gap: 4px; min-width: 0; font-size: .875rem; font-weight: 600; }
+.staff-fields .staff-check { display: flex; align-items: center; }
+.staff-page :is(input,select) { min-width: 0; max-width: 100%; background: var(--sheet); color: var(--text); font: inherit; }
+.staff-page :is(input:not([type=checkbox]),select) { border: 1px solid var(--rule); min-height: 40px; padding: 6px 9px; }
+.staff-fields .btn { justify-self: start; }
+.staff-page .btn-dark { color: var(--sheet); background: var(--text); }
+.staff-page .btn-light { color: var(--text); }
+.staff-page .admin-form { margin: 0 0 20px; }
+.staff-page .admin-form h2 { margin-bottom: 12px; }
+.staff-page .admin-form > button { margin: 8px 8px 0 0; }
+.staff-page .admin-table-wrap { margin-top: 0; }
+.staff-page .admin-table-wrap h2 { margin-bottom: 10px; }
+.staff-page .admin-table th { white-space: nowrap; }
+.staff-media { margin-block: 12px; border-block: 1px solid var(--rule); padding-block: 10px; }
+.staff-media summary, .staff-order summary { cursor: pointer; }
+.staff-media-row { display: grid; grid-template-columns: 64px minmax(0,1fr); align-items: center; gap: 12px; margin-top: 8px; }
+.staff-media-row .image-placeholder { height: 64px; font-size: .62rem; }
+.staff-media-row .image-placeholder span { display: none; }
+.staff-order { border-top: 1px solid var(--rule); margin-top: 12px; }
+.staff-order summary { padding: 12px 4px; }
+.staff-order summary > span { display: inline-block; vertical-align: top; margin: 0 12px 0 4px; }
+.staff-order summary > span:last-child strong { margin-left: 6px; }
+.staff-order-body { padding: 4px 12px 12px; }
+.staff-order-body section { margin-top: 16px; }
+@media (max-width: 700px) {
+  .staff-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .staff-grid { grid-template-columns: minmax(0,1fr); }
+}

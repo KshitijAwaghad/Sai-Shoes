@@ -34,15 +34,16 @@ export const chapters = [
 
 // Staff can remove a product, change its colour or move it out of its original edit.
 // Only attach a direct link when the pictured variant is still in this category.
-export function resolveChapters(products) {
+export function resolveChapters(products, picks) {
   return chapters.flatMap((chapter) => {
     const edit = products.filter((item) => item.category === chapter.category);
     if (!edit.length) return [];
     const featured = edit.find((item) => item.id === chapter.productId && item.variants.some((variant) =>
       variant.active && variant.color === chapter.color && variant.images.includes("/products/" + item.id + ".webp")
     ));
-    const rest = edit.filter((item) => item !== featured);
-    const shelf = (featured ? [featured, ...rest] : rest).slice(0, 4);
+    const lead = edit.find((item) => item.id === picks?.[chapter.slug]) ?? featured;
+    const rest = edit.filter((item) => item !== lead);
+    const shelf = (lead ? [lead, ...rest] : rest).slice(0, 4);
     const sizes = [...new Set(edit.flatMap((item) =>
       item.variants.filter(available).map((variant) => variant.size)
     ))].sort((a, b) => a - b);

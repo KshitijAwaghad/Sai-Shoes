@@ -1,5 +1,5 @@
 import { estimate, destinations } from "./bag.js";
-import { available, localImage } from "./catalogue.js";
+import { available, localImage, photoAlt } from "./catalogue.js";
 import { allocateDiscount, money, unitPrice } from "./pricing.js";
 
 export const payments = [
@@ -25,7 +25,7 @@ export function checkoutReview(products, profile, offers, direct = false) {
   const lines = items.map(({ key, product, variant, id, name, sku, size, color, unit, quantity, issue }) => ({
     key, id, sku, size, color, quantity, unit, issue,
     name: product?.name ?? name, sizeSystem: product?.sizeSystem, category: product?.category,
-    image: variant?.images.find(localImage), alt: product?.alt,
+    image: variant?.images.find(localImage), alt: product && photoAlt(product, variant?.images[0]),
     currentUnit: product && unitPrice(product), stock: available(variant),
   }));
   const cod = Boolean(canReview && destination.cod && options.method === "standard" &&
