@@ -62,6 +62,7 @@ function Pair({ item, direct, saved, onRemove }) {
 
 function Coupon({ direct, summary, code }) {
   const { dispatch, offers } = useStore();
+  const example = offers.find((offer) => offer.code === "STEP10" && !offer.expired);
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
   function apply(event) {
@@ -81,7 +82,7 @@ function Coupon({ direct, summary, code }) {
             onChange={(e) => { setInput(e.target.value); setError(""); }} />
           <button disabled={!input.trim()}>Apply</button>
         </form>}
-      {!code && <small>Try STEP10 · 10% off from ₹1,999, up to ₹300.</small>}
+      {!code && example && <small>Try {example.code} · {example.percent}% off from {money(example.minimum)}, up to {money(example.cap)}.</small>}
       {(error || summary.error) && <p role="alert">{error || summary.error}</p>}
     </div>
   );

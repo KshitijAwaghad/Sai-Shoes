@@ -2,8 +2,21 @@ import { Link, useNavigate } from "react-router-dom";
 import { useStore } from "../context/StoreContext";
 import { personas } from "../store/state";
 
+export function ResetDemo() {
+  const { switchProfile, dispatch, temporary } = useStore();
+  const navigate = useNavigate();
+  async function reset() {
+    if (!window.confirm("Reset the demo in this browser for all sample profiles? This clears demo orders, tickets, bags and saved settings, and restores the starter catalogue. Original Sai Shoes data and theme are kept.")) return;
+    if (await dispatch({ type: "reset" }, "Demo reset")) {
+      switchProfile(personas[0]);
+      navigate("/shop");
+    }
+  }
+  return <button className="text-btn checkout-link" onClick={reset}>Reset {temporary ? "temporary session" : "demo data"}</button>;
+}
+
 export default function Login({ staff = false }) {
-  const { persona, switchProfile, dispatch, temporary, products, profile } = useStore();
+  const { persona, switchProfile, dispatch, products, profile } = useStore();
   const removed = profile.wishlist.filter((id) => !products.some((product) => product.id === id));
   const navigate = useNavigate();
   const choices = personas.filter((p) => (p.role === "admin") === staff);
@@ -11,11 +24,6 @@ export default function Login({ staff = false }) {
   function enter(profile) {
     switchProfile(profile);
     navigate(profile.role === "admin" ? "/admin/dashboard" : "/shop");
-  }
-
-  async function reset() {
-    if (!window.confirm("Reset the demo catalogue, all profile bags, saved pairs, sample orders and support history in this browser? Original Sai Shoes data and theme are kept.")) return;
-    if (await dispatch({ type: "reset" }, "Demo reset")) enter(personas[0]);
   }
 
   return (
@@ -47,7 +55,7 @@ export default function Login({ staff = false }) {
           <Link className="text-link" to={staff ? "/login" : "/admin/login"}>
             {staff ? "Shopper profiles" : "Try staff view"}
           </Link>
-          {staff && <button className="text-btn" onClick={reset}>Reset {temporary ? "temporary session" : "demo data"}</button>}
+          {staff && <ResetDemo />}
         </div>
       </div>
     </section>

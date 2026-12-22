@@ -71,7 +71,7 @@ function Review({ onClose, send }) {
   </ShopDialog>;
 }
 
-export function AftercareUnit({ line, unit, index, order, products, canRequest, run }) {
+export function AftercareUnit({ line, unit, index, order, products, canRequest, run, staff = false }) {
   const [dialog, setDialog] = useState("");
   const entry = order.returns[index];
   const review = order.reviews?.[index];
@@ -88,11 +88,11 @@ export function AftercareUnit({ line, unit, index, order, products, canRequest, 
     {review && <p>Fit review · {review.stars}/5 · {review.fit}</p>}
     <div className="order-actions">
       {canStart && <button onClick={() => setDialog("request")}>Request return or exchange</button>}
-      {!review && <button onClick={() => setDialog("review")}>Leave fit review</button>}
+      {!staff && !review && <button onClick={() => setDialog("review")}>Leave fit review</button>}
       {next && <button onClick={() => step("advance")}>{next}</button>}
       {["requested", "approved", "picked up"].includes(entry.status) &&
         <button onClick={() => step("reject")}>Simulate rejection</button>}
-      {["requested", "approved"].includes(entry.status) && <button onClick={() => step("cancel")}>Cancel request</button>}
+      {!staff && ["requested", "approved"].includes(entry.status) && <button onClick={() => step("cancel")}>Cancel request</button>}
     </div>
     {dialog === "request" && <Request line={line} products={products} unit={unit} send={send} onClose={() => setDialog("")} />}
     {dialog === "review" && <Review send={send} onClose={() => setDialog("")} />}

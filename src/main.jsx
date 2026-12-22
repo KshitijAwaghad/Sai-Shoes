@@ -15,6 +15,7 @@ import "./discovery.css";
 import "./purchase.css";
 import "./checkout.css";
 import "./orders.css";
+import "./staff.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

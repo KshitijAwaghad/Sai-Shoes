@@ -23,12 +23,18 @@ export function findVariant(product, size, color) {
 export const localImage = (path) => typeof path === "string" &&
   /^\/products\/[a-z0-9_-]+\.(webp|avif|png|jpe?g)$/i.test(path);
 
+export function photoAlt(product, src) {
+  const color = product.variants?.find((variant) => variant.images.includes(src))?.color;
+  const custom = product.colorImages?.some((entry) => entry.color === color && entry.src === src);
+  return custom ? product.name + " · " + color : product.alt;
+}
+
 const text = (value) => typeof value === "string" ? value.trim() : "";
 const unique = (values) => [...new Set(values)];
 
 // Product retains original media metadata. Only verified local files may be rendered.
 // Variant = { sku, size, color, stock, held, active, images: string[] }.
-export function buildProduct(fields, previous) {
+export function buildProduct(fields, previous, colorImages) {
   const { id, price, discount = 0, rating = null } = fields;
   const name = text(fields.name);
   const brand = text(fields.brand);
@@ -44,18 +50,36 @@ export function buildProduct(fields, previous) {
   const image = text(fields.image);
   const gallery = unique([image, ...(Array.isArray(fields.gallery) ? fields.gallery.map(text) : [])].filter(Boolean));
   const model = campaign.find((entry) => entry.id === id);
+  if (colorImages !== undefined && !Array.isArray(colorImages)) throw new Error("Check the colour image assignments.");
+  const assignments = colorImages ?? previous?.colorImages?.filter((entry) => colors.includes(entry.color)) ?? [];
+  const assigned = new Map();
+  for (const { color, src } of assignments) {
+    if (!colors.includes(color) || assigned.has(color) || typeof src !== "string" || (src && !localImage(src))) {
+      throw new Error("Use one local product image path per colour.");
+    }
+    if (src && model && color !== model.color && src.startsWith("/products/" + model.id + ".")) {
+      throw new Error("The original studio photo belongs to " + model.color + ".");
+    }
+    assigned.set(color, src);
+  }
+  const imagesByColor = new Map(colors.map((color) => {
+    const verified = model ? color === model.color && image === "/products/" + id + ".webp" : colors.length === 1;
+    return [color, assigned.has(color) ? [assigned.get(color)].filter(Boolean) : verified ? gallery.filter(localImage) : []];
+  }));
+  const paths = [...imagesByColor.values()].flat();
+  if (new Set(paths).size !== paths.length) throw new Error("Choose a different photo for each colour.");
   const variants = colors.flatMap((color) => sizes.map((size) => {
     const old = findVariant(previous, size, color);
-    const verified = model ? color === model.color && image === "/products/" + id + ".webp" : colors.length === 1;
     return {
       sku: [id, encodeURIComponent(color), size].join(":"),
       color, size, stock: old?.stock ?? model?.stock[size - 6] ?? 5,
       held: old?.held ?? 0, active: old?.active ?? true,
-      images: verified ? gallery.filter(localImage) : [],
+      images: imagesByColor.get(color),
     };
   }));
   return { id, name, brand, price, discount, category, sizes, colors, rating, image, gallery, variants,
-    sizeSystem: model ? "UK" : "", alt: model?.alt || name };
+    sizeSystem: model ? "UK" : "", alt: model?.alt || name,
+    colorImages: assignments };
 }
 
 export function catalogue(saved, warnings) {

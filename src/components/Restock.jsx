@@ -26,7 +26,6 @@ export function Restock({ product, color }) {
   );
 }
 
-// Only the stock change needed to exercise alerts. Full staff tools follow later.
 export function StockControl({ product }) {
   const { dispatch } = useStore();
   const [open, setOpen] = useState(false);
@@ -39,7 +38,7 @@ export function StockControl({ product }) {
           dispatch({ type: "stock", id: product.id, sku: v.sku,
             stock: Number(e.currentTarget.elements.stock.value) }, "Stock updated");
         }}>
-          <label>{v.color} · Size {v.size}
+          <label>{v.color} · Size {v.size}{v.held > 0 && " · " + v.held + " held"}
             <input type="number" required name="stock" min={v.held} defaultValue={v.stock} />
           </label>
           <button className="btn btn-light">Update stock</button>
