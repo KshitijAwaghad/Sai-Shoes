@@ -53,8 +53,10 @@ function Result({ attempt, live, busy, submit, restart, back }) {
       <p className="order-number">Demo order #{receipt.id}</p>
       <Summary review={{ ...receipt, deliverable: true }} />
       <p className="checkout-destination">{method} · {payment.status === "due" ?
-        "Due on simulated delivery" : "Simulated payment complete"}</p>
-      <Link className="bag-action" to="/shop">Continue shopping <Icon name="arrow" /></Link>
+        "Due on simulated delivery" : payment.status === "paid" ? "Simulated payment complete" :
+          payment.status === "void" ? "Voided" : "Refunded"}</p>
+      <Link className="bag-action" to={"/orders/" + receipt.id}>Track demo order <Icon name="arrow" /></Link>
+      <Link className="checkout-link" to="/shop">Continue shopping</Link>
     </>;
   }
   if (attempt.status === "pending") {

@@ -95,6 +95,7 @@ function placeOrder(state, profile, attempt, review, now) {
     fulfilment: { status: "placed", events: [{ status: "placed", at: now }] },
     returns: units.map(() => ({ status: "none" })),
   });
+  (profile.notifications ??= []).push({ id: id + "-placed", orderId: id, label: "Order placed", at: now, read: false });
   if (direct) {
     delete profile.buyNow;
     delete profile.directOptions;

@@ -8,6 +8,7 @@ import Shop from "./pages/Shop";
 import ProductDetails from "./pages/ProductDetails";
 import Cart from "./pages/Cart";
 import Checkout from "./pages/Checkout";
+import { Orders, OrderDetails } from "./pages/Orders";
 import Login from "./pages/Login";
 import AdminDashboard from "./pages/AdminDashboard";
 import { useStore } from "./context/StoreContext";
@@ -52,6 +53,8 @@ export default function App() {
           <Route path="/product/:id" element={<ProductDetails products={products} />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:id" element={<OrderDetails />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin/login" element={<Login staff />} />
           <Route path="/admin/dashboard" element={
